@@ -11,6 +11,7 @@ export interface HotelDealException {
 }
 export interface HotelDeal {
   id: string;
+  isSeed?: boolean;
   hotel: {
     name: string; location: string; starRating?: number; description: string; amenities: string[];
     photos: { id: string; src: string; alt: string }[]; coverPhotoId: string;

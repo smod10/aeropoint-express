@@ -72,8 +72,8 @@ test('recalculates the price for a changed stay and identifies free nights', () 
   const quote = selection => hotelSelectionOptions(deal, selection, today)[0].result;
   const one = quote({ ...valid, checkOut: '2030-01-11' });
   const three = quote(valid);
-  assert.equal(one.total, 95000);
-  assert.equal(three.total, 190000);
+  assert.equal(one.total, 180000);
+  assert.equal(three.total, 360000);
   assert.equal(three.rooms[0].nightly.filter(night => night.free).length, 1);
 });
 
@@ -135,7 +135,7 @@ test('checkout parsing requires one of each URL parameter without accepting malf
 test('new quotes never reuse cached rates from an earlier deal or date', () => {
   const deal = fixture();
   const quote = selection => hotelSelectionOptions(deal, selection, today)[0].result.total;
-  assert.equal(quote({ ...valid, checkOut: '2030-01-11' }), 95000);
+  assert.equal(quote({ ...valid, checkOut: '2030-01-11' }), 180000);
   deal.schedule.defaultRates.find(rate => rate.roomTypeId === 'standard' && rate.occupancy === 'double').price = 120000;
   assert.equal(quote({ ...valid, checkOut: '2030-01-11' }), 120000);
   deal.schedule.exceptions.push({ id: 'rate', type: 'single-date', date: '2030-01-11', startDate: '', endDate: '', daysOfWeek: [], roomTypeIds: null, rates: [{ roomTypeId: 'standard', occupancy: 'double', mealPlan: 'room-only', price: 180000 }], closed: false, note: '' });

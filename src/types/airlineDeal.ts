@@ -61,6 +61,7 @@ export type DealSchedule = {
 
 export type AirlineDeal = {
   id: string;
+  isSeed?: boolean;
   title: string;
   description: string;
   airline: string;

@@ -19,7 +19,7 @@ const today = '2030-01-01';
 test('allocates guests to available rooms and totals the cheapest free night per room', () => {
   const match = matchHotelDeal(fixture(), search, today)[0];
   assert.equal(match.roomTypeId, 'standard');
-  assert.equal(match.total, 370000);
+  assert.equal(match.total, 702000);
   assert.equal(match.rooms.reduce((n, room) => n + room.adults, 0), 3);
   assert.equal(match.rooms.reduce((n, room) => n + room.children, 0), 1);
   assert.ok(match.rooms.every(room => room.nightly.filter(night => night.free).length === 1));

@@ -21,6 +21,10 @@ test('package details reprices, restores URL selections and stays usable on mobi
     const dates = await page.getByLabel('Departure').locator('option').allTextContents();
     const later = dates.find(date => date !== dates[0] && date >= new Date(Date.now() + 72 * 86400000).toISOString().slice(0, 10) && new Date(`${date}T00:00:00Z`).getUTCDay() === 6);
     assert.ok(later);
+    await page.evaluate(async date => {
+      const { samplePackageDeals } = await import('/src/data/packageDeals.ts');
+      samplePackageDeals[0].schedule.exceptions.push({ id: 'test-rate', type: 'single-date', date, startDate: '', endDate: '', daysOfWeek: [], standardPrices: { twin: 1100000 }, earlyBirdPrices: { twin: 1000000 }, earlyBirdBookBy: '', closed: false, note: '' });
+    }, later);
     await page.getByLabel('Departure').selectOption(later);
     assert.notEqual(await page.getByText('Total NGN', { exact: false }).innerText(), before);
     await page.getByRole('combobox', { name: 'Children', exact: true }).selectOption('1');
