@@ -5,6 +5,24 @@ import FlightCard from '../components/flights/FlightCard';
 import FlightsForm from '../components/BookingWidget/FlightsForm';
 import FlightDetailsModal from '../components/FlightDetailsModal';
 import { contactInfo } from '../data/contactInfo';
+import { sampleAirlineDeals } from '../data/airlineDeals';
+import { adaptDealsToSearchResults } from '../utils/dealFlightAdapter';
+
+function codeFromLocation(value: unknown, fallback: string): string {
+  if (typeof value !== 'string') return fallback;
+  return value.match(/\(([A-Z]{3})\)/)?.[1] ?? fallback;
+}
+
+function priceValue(price: string): number {
+  const value = Number(price.replace(/[^\d.]/g, ''));
+  return Number.isFinite(value) ? value : Number.POSITIVE_INFINITY;
+}
+
+function durationValue(duration: string): number {
+  const hours = Number(duration.match(/(\d+)h/)?.[1] ?? 0);
+  const minutes = Number(duration.match(/(\d+)m/)?.[1] ?? 0);
+  return hours * 60 + minutes;
+}
 
 const FlightSearchResults: React.FC = () => {
   const location = useLocation();
@@ -13,6 +31,10 @@ const FlightSearchResults: React.FC = () => {
 
   const [priceRange, setPriceRange] = useState(2500000);
   const [activeTab, setActiveTab] = useState('cheapest');
+  const [selectedStops, setSelectedStops] = useState<string[]>([]);
+  const [selectedAirlines, setSelectedAirlines] = useState<string[]>([]);
+  const [selectedDeparturePeriods, setSelectedDeparturePeriods] = useState<string[]>([]);
+  const [selectedArrivalPeriods, setSelectedArrivalPeriods] = useState<string[]>([]);
   const tripType = searchContext.tripType ?? 'Return';
   
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
@@ -65,6 +87,49 @@ const FlightSearchResults: React.FC = () => {
     { id: 3, airline: "Air France", flightNumber: "AF 114", departureTime: "08:15", arrivalTime: "18:40", departureAirport: "LOS", arrivalAirport: "LHR", duration: "10h 25m", stops: 1, price: "₦1,150,000", layovers: [{ airport: 'CDG', country: 'France', duration: '2h 10m' }] },
     { id: 4, airline: "Lufthansa", flightNumber: "LH 567", departureTime: "23:05", arrivalTime: "10:15", departureAirport: "LOS", arrivalAirport: "LHR", duration: "11h 10m", stops: 1, price: "₦1,100,000", layovers: [{ airport: 'FRA', country: 'Germany', duration: '2h 45m' }] },
   ];
+
+  const searchOriginCode = codeFromLocation(searchContext.fromLocation, origin.code);
+  const searchDestinationCode = codeFromLocation(searchContext.toLocation, destination.code);
+  const departureDate = bookingContext.departDate;
+  const dealResults = adaptDealsToSearchResults(sampleAirlineDeals, {
+    origin: searchOriginCode,
+    destination: searchDestinationCode,
+    departureDate,
+    returnDate: bookingContext.returnDate,
+    tripType,
+    passengerCount: bookingContext.passengers.adults + bookingContext.passengers.children + bookingContext.passengers.infants,
+    today: new Date().toISOString().slice(0, 10),
+  });
+  const allResultEntries = [
+    ...mockFlights.map(flight => ({ flight, deal: undefined as (typeof dealResults)[number] | undefined })),
+    ...dealResults.map(deal => ({ flight: deal.result, deal })),
+  ];
+  const inTimePeriod = (value: string, period: string) => {
+    const [hours = '0', minutes = '0'] = value.split(':');
+    const totalMinutes = Number(hours) * 60 + Number(minutes);
+    if (period === 'Morning') return totalMinutes < 12 * 60;
+    if (period === 'Afternoon') return totalMinutes >= 12 * 60 && totalMinutes < 18 * 60;
+    return totalMinutes >= 18 * 60;
+  };
+  const toggleValue = (values: string[], value: string, setValues: (next: string[]) => void) => {
+    setValues(values.includes(value) ? values.filter(item => item !== value) : [...values, value]);
+  };
+  const filteredResultEntries = allResultEntries.filter(({ flight }) => {
+    const stopMatches = selectedStops.length === 0 || selectedStops.some(filter => filter === 'Direct' ? flight.stops === 0 : filter === '1 Stop' ? flight.stops === 1 : flight.stops >= 2);
+    const airlineMatches = selectedAirlines.length === 0 || selectedAirlines.includes(flight.airline);
+    const departureMatches = selectedDeparturePeriods.length === 0 || selectedDeparturePeriods.some(period => inTimePeriod(flight.departureTime, period));
+    const arrivalMatches = selectedArrivalPeriods.length === 0 || selectedArrivalPeriods.some(period => inTimePeriod(flight.arrivalTime, period));
+    return stopMatches && airlineMatches && departureMatches && arrivalMatches && priceValue(flight.price) <= priceRange;
+  });
+  const bestValueScore = (entry: (typeof filteredResultEntries)[number]) => priceValue(entry.flight.price) / Math.max(1, 60 - durationValue(entry.flight.duration) / 10);
+  const cheapestEntry = [...filteredResultEntries].sort((left, right) => priceValue(left.flight.price) - priceValue(right.flight.price))[0];
+  const fastestEntry = [...filteredResultEntries].sort((left, right) => durationValue(left.flight.duration) - durationValue(right.flight.duration))[0];
+  const bestValueEntry = [...filteredResultEntries].sort((left, right) => bestValueScore(left) - bestValueScore(right))[0];
+  const resultEntries = [...filteredResultEntries].sort((left, right) => {
+    if (activeTab === 'fastest') return durationValue(left.flight.duration) - durationValue(right.flight.duration);
+    if (activeTab === 'cheapest') return priceValue(left.flight.price) - priceValue(right.flight.price);
+    return bestValueScore(left) - bestValueScore(right);
+  });
 
   const dateCarousel = [
     { date: "Thu, 25 Jun", price: "₦1.4M", active: false },
@@ -217,7 +282,7 @@ const FlightSearchResults: React.FC = () => {
                 <div className="flex items-center gap-4">
                   <button 
                     className="text-xs md:text-sm text-blue-600 font-bold hover:underline"
-                    onClick={(e) => { e.stopPropagation(); /* Logic to reset filters */ }}
+                    onClick={(e) => { e.stopPropagation(); setPriceRange(2500000); setSelectedStops([]); setSelectedAirlines([]); setSelectedDeparturePeriods([]); setSelectedArrivalPeriods([]); }}
                   >
                     Reset
                   </button>
@@ -241,7 +306,7 @@ const FlightSearchResults: React.FC = () => {
                       {['Direct', '1 Stop', '2+ Stops'].map((stop, i) => (
                         <label key={i} className="flex items-center justify-between cursor-pointer group">
                           <div className="flex items-center space-x-3">
-                            <input type="checkbox" className="w-4 h-4 text-blue-900 rounded border-slate-300 focus:ring-blue-900" />
+                            <input type="checkbox" checked={selectedStops.includes(stop)} onChange={() => toggleValue(selectedStops, stop, setSelectedStops)} className="w-4 h-4 text-blue-900 rounded border-slate-300 focus:ring-blue-900" />
                             <span className="text-slate-600 text-sm font-semibold group-hover:text-blue-900">{stop}</span>
                           </div>
                         </label>
@@ -285,15 +350,15 @@ const FlightSearchResults: React.FC = () => {
                   </div>
                   {openFilters.departure && (
                     <div className="grid grid-cols-3 gap-2 mt-4 animate-fade-in">
-                      <button className="border border-slate-200 rounded-lg py-2 px-1 flex flex-col items-center justify-center hover:border-blue-900 hover:bg-blue-50 transition-colors">
+                      <button type="button" aria-pressed={selectedDeparturePeriods.includes('Morning')} onClick={() => toggleValue(selectedDeparturePeriods, 'Morning', setSelectedDeparturePeriods)} className={`border rounded-lg py-2 px-1 flex flex-col items-center justify-center transition-colors ${selectedDeparturePeriods.includes('Morning') ? 'border-blue-900 bg-blue-50' : 'border-slate-200 hover:border-blue-900 hover:bg-blue-50'}`}>
                         <div className="text-xs font-bold text-slate-600 truncate">Morning</div>
                         <div className="text-[9px] sm:text-[10px] text-slate-400 font-medium mt-0.5 whitespace-nowrap">00:00 - 11:59</div>
                       </button>
-                      <button className="border border-slate-200 rounded-lg py-2 px-1 flex flex-col items-center justify-center hover:border-blue-900 hover:bg-blue-50 transition-colors">
+                      <button type="button" aria-pressed={selectedDeparturePeriods.includes('Afternoon')} onClick={() => toggleValue(selectedDeparturePeriods, 'Afternoon', setSelectedDeparturePeriods)} className={`border rounded-lg py-2 px-1 flex flex-col items-center justify-center transition-colors ${selectedDeparturePeriods.includes('Afternoon') ? 'border-blue-900 bg-blue-50' : 'border-slate-200 hover:border-blue-900 hover:bg-blue-50'}`}>
                         <div className="text-xs font-bold text-slate-600 truncate">Afternoon</div>
                         <div className="text-[9px] sm:text-[10px] text-slate-400 font-medium mt-0.5 whitespace-nowrap">12:00 - 17:59</div>
                       </button>
-                      <button className="border border-slate-200 rounded-lg py-2 px-1 flex flex-col items-center justify-center hover:border-blue-900 hover:bg-blue-50 transition-colors">
+                      <button type="button" aria-pressed={selectedDeparturePeriods.includes('Evening')} onClick={() => toggleValue(selectedDeparturePeriods, 'Evening', setSelectedDeparturePeriods)} className={`border rounded-lg py-2 px-1 flex flex-col items-center justify-center transition-colors ${selectedDeparturePeriods.includes('Evening') ? 'border-blue-900 bg-blue-50' : 'border-slate-200 hover:border-blue-900 hover:bg-blue-50'}`}>
                         <div className="text-xs font-bold text-slate-600 truncate">Evening</div>
                         <div className="text-[9px] sm:text-[10px] text-slate-400 font-medium mt-0.5 whitespace-nowrap">18:00 - 23:59</div>
                       </button>
@@ -312,15 +377,15 @@ const FlightSearchResults: React.FC = () => {
                   </div>
                   {openFilters.arrival && (
                     <div className="grid grid-cols-3 gap-2 mt-4 animate-fade-in">
-                      <button className="border border-slate-200 rounded-lg py-2 px-1 flex flex-col items-center justify-center hover:border-blue-900 hover:bg-blue-50 transition-colors">
+                      <button type="button" aria-pressed={selectedArrivalPeriods.includes('Morning')} onClick={() => toggleValue(selectedArrivalPeriods, 'Morning', setSelectedArrivalPeriods)} className={`border rounded-lg py-2 px-1 flex flex-col items-center justify-center transition-colors ${selectedArrivalPeriods.includes('Morning') ? 'border-blue-900 bg-blue-50' : 'border-slate-200 hover:border-blue-900 hover:bg-blue-50'}`}>
                         <div className="text-xs font-bold text-slate-600 truncate">Morning</div>
                         <div className="text-[9px] sm:text-[10px] text-slate-400 font-medium mt-0.5 whitespace-nowrap">00:00 - 11:59</div>
                       </button>
-                      <button className="border border-slate-200 rounded-lg py-2 px-1 flex flex-col items-center justify-center hover:border-blue-900 hover:bg-blue-50 transition-colors">
+                      <button type="button" aria-pressed={selectedArrivalPeriods.includes('Afternoon')} onClick={() => toggleValue(selectedArrivalPeriods, 'Afternoon', setSelectedArrivalPeriods)} className={`border rounded-lg py-2 px-1 flex flex-col items-center justify-center transition-colors ${selectedArrivalPeriods.includes('Afternoon') ? 'border-blue-900 bg-blue-50' : 'border-slate-200 hover:border-blue-900 hover:bg-blue-50'}`}>
                         <div className="text-xs font-bold text-slate-600 truncate">Afternoon</div>
                         <div className="text-[9px] sm:text-[10px] text-slate-400 font-medium mt-0.5 whitespace-nowrap">12:00 - 17:59</div>
                       </button>
-                      <button className="border border-slate-200 rounded-lg py-2 px-1 flex flex-col items-center justify-center hover:border-blue-900 hover:bg-blue-50 transition-colors">
+                      <button type="button" aria-pressed={selectedArrivalPeriods.includes('Evening')} onClick={() => toggleValue(selectedArrivalPeriods, 'Evening', setSelectedArrivalPeriods)} className={`border rounded-lg py-2 px-1 flex flex-col items-center justify-center transition-colors ${selectedArrivalPeriods.includes('Evening') ? 'border-blue-900 bg-blue-50' : 'border-slate-200 hover:border-blue-900 hover:bg-blue-50'}`}>
                         <div className="text-xs font-bold text-slate-600 truncate">Evening</div>
                         <div className="text-[9px] sm:text-[10px] text-slate-400 font-medium mt-0.5 whitespace-nowrap">18:00 - 23:59</div>
                       </button>
@@ -362,7 +427,7 @@ const FlightSearchResults: React.FC = () => {
                     <div className="space-y-3 mt-4 animate-fade-in">
                       {['Virgin Atlantic', 'British Airways', 'Air France', 'Lufthansa'].map((airline, i) => (
                         <label key={i} className="flex items-center space-x-3 cursor-pointer group">
-                          <input type="checkbox" className="w-4 h-4 text-blue-900 rounded border-slate-300 focus:ring-blue-900" />
+                          <input type="checkbox" checked={selectedAirlines.includes(airline)} onChange={() => toggleValue(selectedAirlines, airline, setSelectedAirlines)} className="w-4 h-4 text-blue-900 rounded border-slate-300 focus:ring-blue-900" />
                           <span className="text-slate-600 text-sm font-semibold group-hover:text-blue-900 flex-1">{airline}</span>
                         </label>
                       ))}
@@ -455,7 +520,7 @@ const FlightSearchResults: React.FC = () => {
                 <div className={`text-sm font-black flex items-center ${activeTab === 'cheapest' ? 'text-amber-700' : 'text-slate-700'}`}>
                   {activeTab === 'cheapest' && <CheckCircle2 className="w-4 h-4 mr-1.5" />} Cheapest
                 </div>
-                <div className="text-xs text-slate-500 font-medium mt-0.5">₦1,100,000 • 11h 10m</div>
+                <div className="text-xs text-slate-500 font-medium mt-0.5">{cheapestEntry ? `${cheapestEntry.flight.price} • ${cheapestEntry.flight.duration}` : 'No flights found'}</div>
               </button>
             </div>
             <div className="flex-1">
@@ -463,7 +528,7 @@ const FlightSearchResults: React.FC = () => {
                 <div className={`text-sm font-black flex items-center ${activeTab === 'fastest' ? 'text-emerald-700' : 'text-slate-700'}`}>
                   {activeTab === 'fastest' && <CheckCircle2 className="w-4 h-4 mr-1.5" />} Fastest
                 </div>
-                <div className="text-xs text-slate-500 font-medium mt-0.5">₦1,380,000 • 6h 35m</div>
+                <div className="text-xs text-slate-500 font-medium mt-0.5">{fastestEntry ? `${fastestEntry.flight.price} • ${fastestEntry.flight.duration}` : 'No flights found'}</div>
               </button>
             </div>
             <div className="flex-1">
@@ -471,18 +536,18 @@ const FlightSearchResults: React.FC = () => {
                 <div className={`text-sm font-black flex items-center ${activeTab === 'best' ? 'text-blue-900' : 'text-slate-700'}`}>
                   {activeTab === 'best' && <CheckCircle2 className="w-4 h-4 mr-1.5" />} Best Value
                 </div>
-                <div className="text-xs text-slate-500 font-medium mt-0.5">₦1,250,000 • 6h 45m</div>
+                <div className="text-xs text-slate-500 font-medium mt-0.5">{bestValueEntry ? `${bestValueEntry.flight.price} • ${bestValueEntry.flight.duration}` : 'No flights found'}</div>
               </button>
             </div>
           </div>
 
           <div className="flex justify-between items-center mb-4 pb-4 px-2">
-            <h2 className="text-lg font-bold text-slate-700">Showing 14 results</h2>
+            <h2 className="text-lg font-bold text-slate-700">Showing {resultEntries.length} results</h2>
           </div>
 
           <div className="space-y-5">
-            {mockFlights.map(flight => (
-              <FlightCard key={flight.id} {...flight} onBookNow={() => setSelectedFlight({ ...flight, ...bookingContext })} />
+            {resultEntries.map(({ flight, deal }) => (
+              <FlightCard key={flight.id} {...flight} specialOfferLabel={deal ? 'Special offer' : undefined} refundConditions={deal?.refundConditions} fareConditions={deal?.fareConditions} onBookNow={() => setSelectedFlight({ ...flight, ...bookingContext, ...(deal ? { dealId: deal.dealId, dealTitle: deal.dealTitle, dealDepartureDate: deal.departureDate, dealReturnDate: deal.returnDate, dealAdultPrice: deal.adultPrice, dealAdultBaseFare: deal.adultBaseFare, dealAdultTaxes: deal.adultTaxes, dealCabin: sampleAirlineDeals.find(item => item.id === deal.dealId)?.cabin, dealOutboundSegments: deal.outboundSegments, dealReturnSegments: deal.returnSegments, refundConditions: deal.refundConditions, fareConditions: deal.fareConditions } : {}) })} />
             ))}
           </div>
         </main>

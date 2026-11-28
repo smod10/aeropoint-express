@@ -17,14 +17,18 @@ interface FlightCardProps {
   duration: string;
   stops: number;
   price: string;
+  baggage?: string;
+  fareConditions?: string;
+  refundConditions?: string;
   isCheapest?: boolean;
   layovers?: Layover[];
+  specialOfferLabel?: string;
   onBookNow?: () => void;
 }
 
 const FlightCard: React.FC<FlightCardProps> = ({ 
   airline, flightNumber, departureTime, arrivalTime, 
-  departureAirport, arrivalAirport, duration, stops, price, isCheapest, layovers, onBookNow
+  departureAirport, arrivalAirport, duration, stops, price, baggage, fareConditions, refundConditions, isCheapest, layovers, specialOfferLabel, onBookNow
 }) => {
   const [showCompactDetails, setShowCompactDetails] = useState(false);
   const stopCount = layovers?.length ?? stops;
@@ -38,6 +42,11 @@ const FlightCard: React.FC<FlightCardProps> = ({
       {isCheapest && (
         <div className="bg-amber-100 text-amber-800 text-xs font-bold px-4 py-1.5 uppercase tracking-wide">
           Cheapest Flight
+        </div>
+      )}
+      {specialOfferLabel && (
+        <div className="bg-emerald-50 text-emerald-800 text-xs font-bold px-4 py-1.5 uppercase tracking-wide">
+          {specialOfferLabel}
         </div>
       )}
 
@@ -99,9 +108,9 @@ const FlightCard: React.FC<FlightCardProps> = ({
               <div className="text-2xl md:text-3xl font-black text-blue-950 order-1 md:order-2">
                 {price}
               </div>
-              <div className="flex items-center text-[10px] md:text-xs text-slate-500 font-semibold bg-slate-50 px-2 py-1 rounded w-max order-2 md:order-1 md:mb-2">
-                <Luggage className="w-3.5 h-3.5 mr-1.5 text-blue-900" /> 2PC (23kg) Included
-              </div>
+              {baggage && <div className="flex items-center text-[10px] md:text-xs text-slate-500 font-semibold bg-slate-50 px-2 py-1 rounded w-max order-2 md:order-1 md:mb-2">
+                <Luggage className="w-3.5 h-3.5 mr-1.5 text-blue-900" /> {baggage}
+              </div>}
             </div>
 
             <button 
@@ -117,9 +126,10 @@ const FlightCard: React.FC<FlightCardProps> = ({
 
       {/* Footer */}
       <div className="bg-slate-50 border-t border-slate-100 px-4 md:px-6 py-3 flex justify-between items-center">
-        <div className="flex space-x-4 text-xs font-semibold text-slate-500">
-          <span className="flex items-center text-emerald-600"><ShieldAlert className="w-3.5 h-3.5 mr-1" /> Partially Refundable</span>
-        </div>
+        {(refundConditions || fareConditions) ? <div className="flex flex-wrap gap-4 text-xs font-semibold text-slate-500">
+          {refundConditions && <span className="flex items-center text-emerald-600"><ShieldAlert className="w-3.5 h-3.5 mr-1" /> {refundConditions}</span>}
+          {fareConditions && <span>{fareConditions}</span>}
+        </div> : <span />}
         <button
           onClick={() => setShowCompactDetails((prev) => !prev)}
           className="text-xs font-bold text-blue-900 hover:text-amber-600 flex items-center transition-colors"
@@ -141,10 +151,11 @@ const FlightCard: React.FC<FlightCardProps> = ({
                 </p>
               )}
             </div>
-            <div>
+            {(refundConditions || fareConditions) && <div>
               <p className="text-xs uppercase tracking-wider font-bold text-slate-400 mb-1">Ticket Rules</p>
-              <p className="font-semibold text-slate-700">Partially refundable • Date change allowed with fare difference</p>
-            </div>
+              {refundConditions && <p className="font-semibold text-slate-700">{refundConditions}</p>}
+              {fareConditions && <p className="mt-1 font-semibold text-slate-700">{fareConditions}</p>}
+            </div>}
           </div>
         </div>
       )}

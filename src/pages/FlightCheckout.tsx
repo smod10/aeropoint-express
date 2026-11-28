@@ -11,6 +11,7 @@ const FlightCheckout: React.FC = () => {
   const [step, setStep] = useState(1);
   const [couponCode, setCouponCode] = useState('');
   const [couponApplied, setCouponApplied] = useState(false);
+  const [demoPaymentReference, setDemoPaymentReference] = useState<string | null>(null);
 
   const tripType = booking.tripType ?? 'Return';
   const isDomestic = Boolean(booking.isDomestic);
@@ -25,6 +26,26 @@ const FlightCheckout: React.FC = () => {
   const handleApplyCoupon = () => {
     if (couponCode.length > 3) setCouponApplied(true);
   };
+
+  if (demoPaymentReference) {
+    return (
+      <main className="min-h-screen bg-slate-50 px-4 pb-20 pt-28">
+        <section role="status" className="mx-auto max-w-2xl rounded-2xl border border-emerald-200 bg-white p-6 text-center shadow-sm sm:p-10">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-700"><Check className="h-7 w-7" /></div>
+          <p className="mt-5 text-xs font-bold uppercase tracking-wider text-emerald-700">Payment successful</p>
+          <h1 className="mt-2 text-2xl font-extrabold text-blue-950">Your deal booking is received</h1>
+          <p className="mt-3 text-sm text-slate-600">{booking.dealTitle || 'Airline deal'}</p>
+          <div className="mt-6 border-y border-slate-200 py-4 text-left">
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Booking status</p>
+            <p className="mt-1 text-lg font-bold text-amber-700">Pending ticketing</p>
+            <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-slate-500">Demo reference</p>
+            <p className="mt-1 font-semibold text-slate-800">{demoPaymentReference}</p>
+          </div>
+          <p className="mt-5 text-xs leading-relaxed text-slate-500">This demo confirmation is held in page memory only. It is not saved and will disappear when you leave or reload this page.</p>
+        </section>
+      </main>
+    );
+  }
 
   return (
     <div className="bg-slate-50 min-h-screen pt-24 pb-20">
@@ -186,6 +207,11 @@ const FlightCheckout: React.FC = () => {
                 </div>
 
                 <PaystackPayment amount={total} description="Flight booking" depositRate={0.75} travelDate={booking.departDate} />
+                {booking.dealId && <section className="rounded-xl border border-amber-200 bg-amber-50 p-5">
+                  <h2 className="font-bold text-blue-950">Checkout demo</h2>
+                  <p className="mt-1 text-sm text-slate-600">Simulate a successful payment to preview the deal ticketing confirmation. No payment will be processed.</p>
+                  <button type="button" onClick={() => setDemoPaymentReference(`DEAL-DEMO-${Date.now()}`)} className="mt-4 min-h-11 rounded-lg bg-amber-500 px-5 py-3 text-sm font-bold text-slate-950 transition-colors hover:bg-amber-600">Simulate successful payment</button>
+                </section>}
               </div>
             )}
 

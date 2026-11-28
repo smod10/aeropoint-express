@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, Plane, ChevronDown, ChevronRight, CheckCircle2, BaggageClaim, Info } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import type { DealSegment } from '../types/airlineDeal';
 
 interface FlightDetailsModalProps {
   isOpen: boolean;
@@ -23,7 +24,34 @@ interface FlightDetailsModalProps {
     returnDate?: string;
     travelClass?: string;
     passengers?: { adults: number; children: number; infants: number };
+    dealId?: string;
+    dealTitle?: string;
+    dealDepartureDate?: string;
+    dealReturnDate?: string;
+    dealAdultPrice?: number;
+    dealAdultBaseFare?: number;
+    dealAdultTaxes?: number;
+    dealCabin?: string;
+    baggage?: string;
+    refundConditions?: string;
+    fareConditions?: string;
+    dealOutboundSegments?: DealSegment[];
+    dealReturnSegments?: DealSegment[];
   };
+}
+
+function segmentBaggageText(segment: DealSegment): string[] {
+  const describe = (label: string, allowance?: DealSegment['cabinBaggage']) => {
+    if (!allowance) return undefined;
+    if (!allowance.included) return `No ${label.toLowerCase()} included`;
+    const details = [
+      allowance.pieces !== undefined ? `${allowance.pieces} ${allowance.pieces === 1 ? 'piece' : 'pieces'}` : '',
+      allowance.weightKg !== undefined ? `${allowance.weightKg} kg` : '',
+    ].filter(Boolean).join(' · ');
+    return details ? `${label}: ${details}` : undefined;
+  };
+  const structured = [describe('Cabin bag', segment.cabinBaggage), describe('Checked bag', segment.checkedBaggage)].filter((value): value is string => Boolean(value));
+  return structured.length ? structured : segment.baggage.trim() ? [segment.baggage.trim()] : [];
 }
 
 const FlightDetailsModal: React.FC<FlightDetailsModalProps> = ({ isOpen, onClose, flight }) => {
@@ -33,7 +61,9 @@ const FlightDetailsModal: React.FC<FlightDetailsModalProps> = ({ isOpen, onClose
   
   if (!isOpen) return null;
 
-  const flightClasses = [
+  const flightClasses = flight?.dealId ? [
+    { name: flight.dealCabin ?? flight.travelClass ?? 'Economy', multiplier: 1, baseFare: flight.dealAdultBaseFare ?? 0 },
+  ] : [
     { name: 'Economy', multiplier: 1, baseFare: 450000 },
     { name: 'Premium Economy', multiplier: 1.5, baseFare: 675000 },
     { name: 'Business', multiplier: 2.8, baseFare: 1260000 },
@@ -41,19 +71,25 @@ const FlightDetailsModal: React.FC<FlightDetailsModalProps> = ({ isOpen, onClose
   ];
 
   const selectedClass = flightClasses[flightClassIndex];
-  const taxesAndFees = 85000;
+  const taxesAndFees = flight?.dealId ? flight.dealAdultTaxes ?? 0 : 85000;
   const totalFare = selectedClass.baseFare + taxesAndFees;
-  const tripType = flight?.tripType ?? 'Return';
+  const tripType = flight?.tripType;
   const isReturn = tripType === 'Return';
   const layovers = flight?.layovers ?? [];
 
-  const formatOutboundDate = flight?.departDate 
-    ? new Date(flight.departDate).toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' }) 
-    : 'Thu, 16 Jul 2026';
-  
-  const formatReturnDate = flight?.returnDate 
-    ? new Date(flight.returnDate).toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' }) 
-    : 'Tue, 01 Dec 2026';
+  const formatDate = (value?: string) => value && !Number.isNaN(new Date(value).getTime())
+    ? new Date(value).toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })
+    : undefined;
+  const outboundDate = formatDate(flight?.dealDepartureDate ?? flight?.departDate);
+  const returnDate = formatDate(flight?.dealReturnDate ?? flight?.returnDate);
+  const summaryOutboundSegment: DealSegment | undefined = flight?.stops === 0 && flight.airline && flight.flightNumber && flight.departureTime && flight.arrivalTime && flight.departureAirport && flight.arrivalAirport ? {
+    id: 'result-outbound', airline: flight.airline, flightNumber: flight.flightNumber, operatingAirline: '',
+    origin: flight.departureAirport, destination: flight.arrivalAirport,
+    departureTime: flight.departureTime, departureDayOffset: 0, arrivalTime: flight.arrivalTime, arrivalDayOffset: 0,
+    departureTerminal: '', arrivalTerminal: '', cabin: flight.travelClass ?? '', baggage: flight.baggage ?? '',
+  } : undefined;
+  const outboundSegments = flight?.dealOutboundSegments?.length ? flight.dealOutboundSegments : summaryOutboundSegment ? [summaryOutboundSegment] : [];
+  const returnSegments = flight?.dealReturnSegments ?? [];
 
   const handleContinue = () => {
     onClose();
@@ -71,125 +107,49 @@ const FlightDetailsModal: React.FC<FlightDetailsModalProps> = ({ isOpen, onClose
         flightNumber: flight?.flightNumber,
         fare: selectedClass.baseFare,
         taxesAndFees,
+        dealId: flight?.dealId,
+        dealTitle: flight?.dealTitle,
+        dealDepartureDate: flight?.dealDepartureDate,
+        dealReturnDate: flight?.dealReturnDate,
+        dealAdultPrice: flight?.dealAdultPrice,
       },
     });
   };
 
-  // Helper to render the timeline perfectly aligned to grid
-  const renderTimeline = (title: string, date: string, type: 'Outbound' | 'Return') => {
-    const isOutbound = type === 'Outbound';
-    const airlineName = flight?.airline ?? 'KLM Royal Dutch Airlines';
-    const flightCode = airlineName.substring(0, 2).toUpperCase();
-    
-    // Mock segment data based on layovers
-    const segments = layovers.length > 0 ? [
-      {
-         airline: airlineName,
-         flightNumber: `${flightCode} - 1042`,
-         depTime: isOutbound ? (flight?.departureTime ?? '09:15') : '12:40',
-         arrTime: isOutbound ? '11:25' : '15:10',
-         depAirport: isOutbound ? (flight?.departureAirport ?? 'BHX Birmingham International Airport') : (flight?.arrivalAirport ?? 'LHR Heathrow'),
-         arrAirport: layovers[0].airport,
-         duration: '1h 10m',
-         aircraft: 'Boeing 737-700 (winglets) pax',
-         layoverNext: layovers[0]
-      },
-      {
-         airline: airlineName,
-         flightNumber: `${flightCode} - 587`,
-         depTime: isOutbound ? '14:25' : '18:10',
-         arrTime: isOutbound ? (flight?.arrivalTime ?? '20:05') : '01:30',
-         depAirport: layovers[0].airport,
-         arrAirport: isOutbound ? (flight?.arrivalAirport ?? 'LOS Murtala Muhammed') : (flight?.departureAirport ?? 'LOS Murtala Muhammed'),
-         duration: '6h 40m',
-         aircraft: 'Airbus A330-200'
-      }
-    ] : [
-      {
-         airline: airlineName,
-         flightNumber: flight?.flightNumber ?? `${flightCode} - 1042`,
-         depTime: isOutbound ? (flight?.departureTime ?? '09:15') : '12:40',
-         arrTime: isOutbound ? (flight?.arrivalTime ?? '20:05') : '19:35',
-         depAirport: isOutbound ? (flight?.departureAirport ?? 'BHX Birmingham') : (flight?.arrivalAirport ?? 'LHR Heathrow'),
-         arrAirport: isOutbound ? (flight?.arrivalAirport ?? 'LOS Murtala Muhammed') : (flight?.departureAirport ?? 'LOS Murtala Muhammed'),
-         duration: flight?.duration ?? '10h 50m',
-         aircraft: 'Boeing 787-9'
-      }
-    ];
-
+  const renderJourney = (title: string, date: string | undefined, segments: DealSegment[], journeyLayovers: typeof layovers) => {
+    if (!segments.length) return null;
     return (
       <div className="bg-white rounded-2xl p-5 md:p-8 shadow-sm border border-slate-200">
-        <h3 className="text-xl font-bold text-slate-800 uppercase tracking-wide mb-6">
-          {title}
-        </h3>
-
-        {segments.map((seg, idx) => (
-          <React.Fragment key={idx}>
-            {/* Airline Header */}
-            <div className="flex items-center mb-4 mt-4 first:mt-0">
-               <div className="w-[60px] flex justify-end mr-4">
-                 <img src="https://upload.wikimedia.org/wikipedia/commons/d/d1/Virgin_Atlantic_logo.svg" alt={seg.airline} className="h-4 object-contain opacity-80" />
-               </div>
-               <div className="text-slate-600 font-medium text-sm">{seg.airline} {seg.flightNumber}</div>
-            </div>
-
-            {/* Timeline Grid */}
-            <div className="grid grid-cols-[60px_20px_1fr] gap-4 mb-2">
-               
-               {/* Duration Col */}
-               <div className="flex flex-col justify-center items-end text-slate-500 font-bold text-sm pb-1">
-                 {seg.duration}
-               </div>
-               
-               {/* Line Col */}
-               <div className="flex flex-col items-center mt-1.5 mb-1.5">
-                 <div className="w-2 h-2 rounded-full border-2 border-blue-900 bg-white shrink-0" />
-                 <div className="w-px bg-slate-300 flex-1 my-1" />
-                 <div className="w-2 h-2 rounded-full bg-blue-900 shrink-0" />
-               </div>
-               
-               {/* Details Col */}
-               <div className="flex flex-col justify-between py-0 text-slate-600 text-sm">
-                 <div className="flex items-center leading-none mt-0.5">
-                   <span className="font-bold text-blue-950 w-12">{seg.depTime}</span>
-                   <span className="ml-1 font-medium">{seg.depAirport}</span>
-                 </div>
-                 
-                 <div className="my-3 ml-12">
-                   <div className="inline-block border border-slate-200 rounded-lg px-4 py-2.5 text-xs font-semibold text-slate-500 shadow-sm bg-slate-50">
-                     {seg.aircraft}
-                   </div>
-                 </div>
-                 
-                 <div className="flex items-center leading-none mb-0.5">
-                   <span className="font-bold text-blue-950 w-12">{seg.arrTime}</span>
-                   <span className="ml-1 font-medium">{seg.arrAirport}</span>
-                 </div>
-               </div>
-               
-            </div>
-
-            {/* Layover Box - Integrated perfectly into grid to align text */}
-            {seg.layoverNext && (
-              <div className="bg-amber-50/50 border border-amber-100/60 rounded-xl py-3 my-4 grid grid-cols-[60px_20px_1fr] gap-4 items-center">
-                 <div className="text-amber-700 font-bold text-sm text-right">
-                   {seg.layoverNext.duration}
-                 </div>
-                 <div className="flex justify-center">
-                   <div className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-                 </div>
-                 <div className="text-amber-900 font-semibold text-sm">
-                   Layover at {seg.layoverNext.airport}
-                 </div>
-              </div>
-            )}
-          </React.Fragment>
-        ))}
-
-        {/* Footer Timeline Info */}
-        <div className="mt-6 pt-4 text-blue-900 font-bold text-sm flex gap-1 border-t border-slate-100">
-          Arrives: {date} <span className="text-slate-300 mx-1">|</span> Journey duration: {flight?.duration ?? '10h 50m'}
+        <div className="mb-6 flex flex-wrap items-baseline justify-between gap-2">
+          <h3 className="text-xl font-bold text-slate-800 uppercase tracking-wide">{title}</h3>
+          {date && <p className="text-sm font-medium text-slate-500">{date}</p>}
         </div>
+        <ol className="space-y-4">
+          {segments.map((segment, index) => (
+            <li key={segment.id}>
+              <article className="rounded-xl border border-slate-200 p-4">
+                {(segment.airline || segment.flightNumber) && <p className="mb-3 text-sm font-semibold text-slate-700">{[segment.airline, segment.flightNumber].filter(Boolean).join(' · ')}</p>}
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {(segment.departureTime || segment.origin) && <div>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Departure</p>
+                    <p className="mt-1 font-bold text-blue-950">{[segment.departureTime, segment.origin].filter(Boolean).join(' · ')}{segment.departureDayOffset > 0 ? ` · +${segment.departureDayOffset} day${segment.departureDayOffset === 1 ? '' : 's'}` : ''}</p>
+                    {segment.departureTerminal && <p className="mt-1 text-xs text-slate-500">Terminal {segment.departureTerminal}</p>}
+                  </div>}
+                  {(segment.arrivalTime || segment.destination) && <div>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Arrival</p>
+                    <p className="mt-1 font-bold text-blue-950">{[segment.arrivalTime, segment.destination].filter(Boolean).join(' · ')}{segment.arrivalDayOffset > 0 ? ` · +${segment.arrivalDayOffset} day${segment.arrivalDayOffset === 1 ? '' : 's'}` : ''}</p>
+                    {segment.arrivalTerminal && <p className="mt-1 text-xs text-slate-500">Terminal {segment.arrivalTerminal}</p>}
+                  </div>}
+                </div>
+                {segment.operatingAirline && <p className="mt-3 text-xs text-slate-600">Operated by {segment.operatingAirline}</p>}
+                {segment.cabin && <p className="mt-2 text-xs text-slate-600">Cabin: {segment.cabin}</p>}
+                {segmentBaggageText(segment).map(baggage => <p key={baggage} className="mt-2 flex items-center gap-2 text-xs text-slate-600"><BaggageClaim className="h-4 w-4 text-blue-900" />{baggage}</p>)}
+              </article>
+              {index < segments.length - 1 && journeyLayovers[index] && <p className="mx-4 my-2 rounded-lg bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">Layover at {journeyLayovers[index].airport} · {journeyLayovers[index].duration}</p>}
+            </li>
+          ))}
+        </ol>
+        {flight?.duration && title === 'OUTBOUND' && <p className="mt-5 border-t border-slate-100 pt-4 text-sm font-bold text-blue-900">Total journey duration: {flight.duration}</p>}
       </div>
     );
   };
@@ -204,9 +164,9 @@ const FlightDetailsModal: React.FC<FlightDetailsModalProps> = ({ isOpen, onClose
             <h2 className="text-xl font-extrabold flex items-center tracking-tight">
               <Plane className="w-5 h-5 mr-2 text-amber-500" /> Flight Itinerary & Details
             </h2>
-            <p className="text-blue-200 text-sm mt-1.5 font-medium">
-              {flight?.from ?? 'Lagos (LOS)'} to {flight?.to ?? 'London (LHR)'} <span className="mx-1.5 text-blue-400">•</span> {isReturn ? 'Return Trip' : 'One-way'}
-            </p>
+            {(flight?.from || flight?.to || tripType) && <p className="text-blue-200 text-sm mt-1.5 font-medium">
+              {[flight?.from, flight?.to].filter(Boolean).join(' to ')}{flight?.from && flight?.to && tripType ? <span className="mx-1.5 text-blue-400">•</span> : null}{tripType ?? ''}
+            </p>}
           </div>
           <button onClick={onClose} className="p-2.5 bg-white/10 hover:bg-white/20 rounded-full transition-colors">
             <X className="w-5 h-5" />
@@ -254,27 +214,9 @@ const FlightDetailsModal: React.FC<FlightDetailsModalProps> = ({ isOpen, onClose
             </div>
           </div>
 
-          {/* Timelines */}
-          {renderTimeline('OUTBOUND', formatOutboundDate, 'Outbound')}
-          {isReturn && renderTimeline('RETURN', formatReturnDate, 'Return')}
-
-          {/* Flight Rules & Baggage */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
-            <div className="bg-white border border-slate-200 rounded-2xl p-5 flex items-start shadow-sm">
-              <CheckCircle2 className="w-5 h-5 text-emerald-500 mr-3 shrink-0 mt-0.5" />
-              <div>
-                <h4 className="font-bold text-slate-800 text-sm mb-1">Flexible Ticket</h4>
-                <p className="text-xs text-slate-500 leading-relaxed font-medium">Changes permitted up to 24h before departure (fare difference may apply). Cancellations partially refundable.</p>
-              </div>
-            </div>
-            <div className="bg-white border border-slate-200 rounded-2xl p-5 flex items-start shadow-sm">
-              <BaggageClaim className="w-5 h-5 text-blue-900 mr-3 shrink-0 mt-0.5" />
-              <div>
-                <h4 className="font-bold text-slate-800 text-sm mb-1">Baggage Allowance</h4>
-                <p className="text-xs text-slate-500 leading-relaxed font-medium">2x 23kg Checked bags included<br/>1x 7kg Cabin bag included</p>
-              </div>
-            </div>
-          </div>
+          {renderJourney('OUTBOUND', outboundDate, outboundSegments, layovers)}
+          {isReturn && returnSegments.length > 0 && renderJourney('RETURN', returnDate, returnSegments, [])}
+          {(flight?.refundConditions || flight?.fareConditions) && <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><h3 className="text-sm font-bold uppercase tracking-wide text-slate-700">Fare conditions</h3>{flight.refundConditions && <p className="mt-2 text-sm text-slate-700">{flight.refundConditions}</p>}{flight.fareConditions && <p className="mt-2 text-sm text-slate-700">{flight.fareConditions}</p>}</section>}
 
           {/* Fare Breakdown Accordion */}
           <div className="border border-slate-200 rounded-2xl overflow-hidden bg-white mt-6 shadow-sm">
