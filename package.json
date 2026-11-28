@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
+    "test:browser": "node --import tsx --test --test-concurrency=1 tests\\hotelDealCheckout.browser.test.mjs tests\\hotelDealDetails.browser.test.mjs tests\\packageDealDetails.browser.test.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
