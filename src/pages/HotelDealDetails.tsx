@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { dayOffset, sampleHotelDeals } from '../data/hotelDeals';
 import type { HotelDeal } from '../services/hotelDealsService';
 import { formatHotelMoney, type HotelSearch } from '../utils/hotelDealSearch';
-import { customerHotelFailureMessage, hotelSelectionLimits, hotelSelectionMessages, hotelSelectionOptions, logHotelConfigurationFailure, readHotelSelection, selectionFailures, selectionInputError, selectionParams, type HotelSelection } from '../utils/hotelDealSelection';
+import { customerHotelFailureMessage, hotelSelectionLimits, hotelSelectionMessages, hotelSelectionOptions, logHotelConfigurationFailure, parseHotelSelectionParams, readHotelSelection, selectionFailures, selectionInputError, selectionParams, type HotelSelection } from '../utils/hotelDealSelection';
+import { notifyDealSelectionChange, useDealSelectionSearch } from '../utils/dealSelectionUrl';
 import type { HotelStayFailureReason } from '../utils/hotelStayPricing';
 
 export default function HotelDealDetails() {
@@ -16,54 +17,35 @@ export default function HotelDealDetails() {
 function DealDetails({ deal }: { deal: HotelDeal }) {
   const navigate = useNavigate();
   const location = useLocation();
+  const searchParams = useDealSelectionSearch();
   const today = dayOffset(0);
   const initialSearch = (location.state as { search?: HotelSearch } | null)?.search;
-  const [initial] = useState(() => readHotelSelection(deal, new URLSearchParams(location.search), initialSearch, today));
-  const [selection, setSelection] = useState(initial.selection);
-  const [notice, setNotice] = useState(initial.notice);
-  const processedKey = useRef<string | null>(null);
-  const pendingSearch = useRef<string | null>(null);
+  const initialized = useRef(false);
+  const [notice, setNotice] = useState(() => readHotelSelection(deal, new URLSearchParams(location.search), initialSearch, today).notice);
+  const params = new URLSearchParams(searchParams);
+  const selection = (initialized.current ? parseHotelSelectionParams(params) : undefined)
+    ?? readHotelSelection(deal, params, initialSearch, today).selection;
 
-  useEffect(() => {
-    function restoreHistorySelection() {
-      pendingSearch.current = null;
-      processedKey.current = null;
-      const state = window.history.state?.usr as { search?: HotelSearch } | undefined;
-      const parsed = readHotelSelection(deal, new URLSearchParams(window.location.search), state?.search, today);
-      setSelection(parsed.selection);
-      setNotice(parsed.notice);
-    }
-    window.addEventListener('popstate', restoreHistorySelection);
-    return () => window.removeEventListener('popstate', restoreHistorySelection);
-  }, [deal, today]);
-
-  useEffect(() => {
-    if (processedKey.current === location.key) return;
-    processedKey.current = location.key;
-    if (pendingSearch.current === location.search) {
-      pendingSearch.current = null;
-      return;
-    }
-    pendingSearch.current = null;
-    const parsed = readHotelSelection(deal, new URLSearchParams(location.search), (location.state as { search?: HotelSearch } | null)?.search, today);
-    setSelection(parsed.selection);
-    setNotice(parsed.notice);
+  useLayoutEffect(() => {
+    if (initialized.current) return;
+    initialized.current = true;
+    const parsed = readHotelSelection(deal, new URLSearchParams(window.location.search), initialSearch, today);
     const canonical = `?${selectionParams(parsed.selection)}`;
-    if (location.search !== canonical) {
-      pendingSearch.current = canonical;
+    if (window.location.search !== canonical) {
       navigate({ pathname: location.pathname, search: canonical }, { replace: true });
+      notifyDealSelectionChange();
     }
-  }, [deal, location.key, location.pathname, location.search, location.state, navigate, today]);
+  }, [deal, initialSearch, location.pathname, navigate, today]);
 
   function update(patch: Partial<HotelSelection>) {
-    const next = { ...selection, ...patch };
-    setSelection(next);
+    const currentParams = new URLSearchParams(window.location.search);
+    const current = parseHotelSelectionParams(currentParams) ?? readHotelSelection(deal, currentParams, initialSearch, today).selection;
+    const next = { ...current, ...patch };
     setNotice('');
     const search = `?${selectionParams(next)}`;
-    if (search !== location.search) {
-      processedKey.current = null;
-      pendingSearch.current = search;
+    if (search !== window.location.search) {
       navigate({ pathname: location.pathname, search });
+      notifyDealSelectionChange();
     }
   }
 

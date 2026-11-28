@@ -9,9 +9,10 @@ test('checkout restores selections and rejects stale or duplicate bookings', asy
   let browser;
   try {
     await server.listen();
-    browser = await chromium.launch({ channel: process.env.HOTEL_TEST_BROWSER ?? 'chrome', headless: true });
+    browser = await chromium.launch({ channel: process.env.HOTEL_TEST_BROWSER ?? 'msedge', headless: true });
     const context = await browser.newContext({ viewport: { width: 375, height: 812 } });
-    await context.route('**/*', route => route.request().resourceType() === 'image' ? route.abort() : route.continue());
+    context.setDefaultNavigationTimeout(90000);
+    await context.route(/^https?:\/\/(?!127\.0\.0\.1(?::|\/))/, route => route.abort());
     const page = await context.newPage();
     const base = `http://127.0.0.1:${server.httpServer.address().port}/hotels/deals/hotel-london`;
     await page.goto(base, { waitUntil: 'domcontentloaded' });

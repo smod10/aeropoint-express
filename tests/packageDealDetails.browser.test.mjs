@@ -9,8 +9,10 @@ test('package details reprices, restores URL selections and stays usable on mobi
   let browser;
   try {
     await server.listen();
-    browser = await chromium.launch({ channel: process.env.HOTEL_TEST_BROWSER ?? 'chrome', headless: true });
+    browser = await chromium.launch({ channel: process.env.HOTEL_TEST_BROWSER ?? 'msedge', headless: true });
     const context = await browser.newContext({ viewport: { width: 375, height: 812 } });
+    context.setDefaultNavigationTimeout(90000);
+    await context.route(/^https?:\/\/(?!127\.0\.0\.1(?::|\/))/, route => route.abort());
     const page = await context.newPage();
     const base = `http://127.0.0.1:${server.httpServer.address().port}/packages/deals/package-zanzibar`;
     await page.goto(base, { waitUntil: 'domcontentloaded' });
@@ -58,4 +60,62 @@ test('package details reprices, restores URL selections and stays usable on mobi
     assert.ok(widths.page <= widths.viewport);
     await context.close();
   } finally { await browser?.close(); await server.close(); }
+});
+
+test('rapid package selection edits survive in the URL, fields and browser history', async () => {
+  const server = await createServer({ configFile: undefined, cacheDir: path.join('node_modules', '.vite-package-details-test'), logLevel: 'error', server: { host: '127.0.0.1', port: 49152 + process.pid % 10000 } });
+  let browser;
+  try {
+    await server.listen();
+    browser = await chromium.launch({ channel: process.env.HOTEL_TEST_BROWSER ?? 'msedge', headless: true });
+    const context = await browser.newContext();
+    context.setDefaultNavigationTimeout(90000);
+    await context.route(/^https?:\/\/(?!127\.0\.0\.1(?::|\/))/, route => route.abort());
+    const page = await context.newPage();
+    const base = `http://127.0.0.1:${server.httpServer.address().port}/packages/deals/package-zanzibar`;
+    for (let iteration = 0; iteration < 20; iteration++) {
+      await page.goto(base, { waitUntil: 'domcontentloaded' });
+      const dates = await page.getByLabel('Departure').locator('option').allTextContents();
+      assert.ok(dates.length > 1);
+      const departure = dates[1];
+      await page.getByLabel('Departure').selectOption(departure);
+      await page.getByRole('combobox', { name: 'Children', exact: true }).selectOption('1');
+      await page.getByLabel('Triple share rooms').selectOption('1');
+      await page.getByLabel('Twin share rooms').selectOption('0');
+      await page.getByLabel('Adults in room 1').selectOption('2');
+      const params = new URL(page.url()).searchParams;
+      assert.equal(params.get('departure'), departure, `iteration ${iteration + 1}`);
+      assert.equal(params.get('childAges'), '6');
+      assert.equal(params.get('rooms'), 'triple-1');
+      assert.equal(params.get('alloc'), 'a2c1');
+      assert.equal(await page.getByLabel('Departure').inputValue(), departure);
+      assert.equal(await page.getByLabel('Child 1 age').inputValue(), '6');
+      assert.equal(await page.getByLabel('Triple share rooms').inputValue(), '1');
+      assert.equal(await page.getByLabel('Adults in room 1').inputValue(), '2');
+    }
+    const selectedUrl = page.url();
+    await page.goBack();
+    await page.waitForFunction(() => new URLSearchParams(location.search).get('alloc') === 'a0c1');
+    assert.equal(await page.getByLabel('Adults in room 1').inputValue(), '0');
+    await page.goForward();
+    await page.waitForFunction(() => new URLSearchParams(location.search).get('alloc') === 'a2c1');
+    await page.getByLabel('Child 1 age').fill('121');
+    assert.equal(new URL(page.url()).searchParams.get('childAges'), '121');
+    assert.equal(await page.getByLabel('Child 1 age').inputValue(), '121');
+    await page.getByText('Enter a valid age from 0 to 120 for each child.').waitFor();
+    await page.goBack();
+    await page.waitForFunction(() => new URLSearchParams(location.search).get('childAges') === '6');
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    assert.equal(page.url(), selectedUrl);
+    const tab = await context.newPage();
+    await tab.goto(selectedUrl, { waitUntil: 'domcontentloaded' });
+    assert.equal(await tab.getByLabel('Departure').inputValue(), new URL(selectedUrl).searchParams.get('departure'));
+    assert.equal(await tab.getByLabel('Child 1 age').inputValue(), '6');
+    assert.equal(await tab.getByLabel('Triple share rooms').inputValue(), '1');
+    assert.equal(await tab.getByLabel('Adults in room 1').inputValue(), '2');
+    await context.close();
+  } finally {
+    await browser?.close();
+    await server.close();
+  }
 });

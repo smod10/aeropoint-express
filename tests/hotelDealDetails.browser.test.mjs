@@ -10,8 +10,10 @@ test('hotel deal details supports editable, URL-backed selection', async () => {
   try {
     await server.listen();
     const port = server.httpServer.address().port;
-    browser = await chromium.launch({ channel: process.env.HOTEL_TEST_BROWSER ?? 'chrome', headless: true });
+    browser = await chromium.launch({ channel: process.env.HOTEL_TEST_BROWSER ?? 'msedge', headless: true });
     const context = await browser.newContext({ viewport: { width: 375, height: 812 } });
+    context.setDefaultNavigationTimeout(90000);
+    await context.route(/^https?:\/\/(?!127\.0\.0\.1(?::|\/))/, route => route.abort());
     const page = await context.newPage();
     const base = `http://127.0.0.1:${port}/hotels/deals/hotel-london`;
     await page.goto(base, { waitUntil: 'domcontentloaded' });
@@ -79,13 +81,63 @@ test('hotel deal details supports editable, URL-backed selection', async () => {
   }
 });
 
+test('rapid hotel selection edits survive in the URL, fields and browser history', async () => {
+  const server = await createServer({ configFile: undefined, cacheDir: path.join('node_modules', '.vite-hotel-details-test'), logLevel: 'error', server: { host: '127.0.0.1', port: 49152 + process.pid % 10000 } });
+  let browser;
+  try {
+    await server.listen();
+    browser = await chromium.launch({ channel: process.env.HOTEL_TEST_BROWSER ?? 'msedge', headless: true });
+    const context = await browser.newContext();
+    context.setDefaultNavigationTimeout(90000);
+    await context.route(/^https?:\/\/(?!127\.0\.0\.1(?::|\/))/, route => route.abort());
+    const page = await context.newPage();
+    const base = `http://127.0.0.1:${server.httpServer.address().port}/hotels/deals/hotel-london`;
+    for (let iteration = 0; iteration < 20; iteration++) {
+      await page.goto(base, { waitUntil: 'domcontentloaded' });
+      const checkIn = await page.getByLabel('Check-in').inputValue();
+      const end = new Date(`${checkIn}T00:00:00Z`);
+      end.setUTCDate(end.getUTCDate() + 3);
+      const checkOut = end.toISOString().slice(0, 10);
+      await page.getByLabel('Check-out').fill(checkOut);
+      await page.getByLabel('Children').selectOption('1');
+      await page.getByRole('button', { name: 'Select Family room, room only' }).click();
+      const params = new URL(page.url()).searchParams;
+      assert.equal(params.get('checkOut'), checkOut, `iteration ${iteration + 1}`);
+      assert.equal(params.get('children'), '1');
+      assert.equal(params.get('roomType'), 'family');
+      assert.equal(await page.getByLabel('Check-out').inputValue(), checkOut);
+      assert.equal(await page.getByLabel('Children').inputValue(), '1');
+      assert.equal(await page.getByRole('button', { name: 'Selected Family room, room only' }).getAttribute('aria-pressed'), 'true');
+    }
+    const selectedUrl = page.url();
+    await page.goBack();
+    await page.getByRole('button', { name: 'Selected Standard room, room only' }).waitFor();
+    assert.equal(new URL(page.url()).searchParams.get('children'), '1');
+    await page.goForward();
+    await page.getByRole('button', { name: 'Selected Family room, room only' }).waitFor();
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    assert.equal(page.url(), selectedUrl);
+    const tab = await context.newPage();
+    await tab.goto(selectedUrl, { waitUntil: 'domcontentloaded' });
+    assert.equal(await tab.getByLabel('Check-out').inputValue(), new URL(selectedUrl).searchParams.get('checkOut'));
+    assert.equal(await tab.getByLabel('Children').inputValue(), '1');
+    assert.equal(await tab.getByRole('button', { name: 'Selected Family room, room only' }).getAttribute('aria-pressed'), 'true');
+    await context.close();
+  } finally {
+    await browser?.close();
+    await server.close();
+  }
+});
+
 test('specific rule messages are announced and checkout is blocked', async () => {
   const server = await createServer({ configFile: undefined, cacheDir: path.join('node_modules', '.vite-hotel-details-test'), logLevel: 'error', server: { host: '127.0.0.1', port: 49152 + process.pid % 10000 } });
   let browser;
   try {
     await server.listen();
-    browser = await chromium.launch({ channel: process.env.HOTEL_TEST_BROWSER ?? 'chrome', headless: true });
+    browser = await chromium.launch({ channel: process.env.HOTEL_TEST_BROWSER ?? 'msedge', headless: true });
     const page = await browser.newPage();
+    page.setDefaultNavigationTimeout(90000);
+    await page.route(/^https?:\/\/(?!127\.0\.0\.1(?::|\/))/, route => route.abort());
     const base = `http://127.0.0.1:${server.httpServer.address().port}/hotels/deals/hotel-london`;
     const cases = [
       ['sales', 'This offer is not available to book on this date.'],

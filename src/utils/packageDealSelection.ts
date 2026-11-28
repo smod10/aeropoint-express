@@ -92,7 +92,7 @@ export function packageSelectionParams(deal: PackageDealDraft, selection: Packag
   });
   return new URLSearchParams({ departure: selection.departure, adults: String(selection.adults), childAges: orderedChildren.map(child => child.age).join(','), rooms: counts.join(','), alloc: alloc.join(',') });
 }
-export function readPackageSelection(deal: PackageDealDraft, params: URLSearchParams, today: string) {
+export function readPackageSelection(deal: PackageDealDraft, params: URLSearchParams, today: string, preserveIncompleteAllocation = false) {
   const departures = availablePackageDepartures(deal, today);
   const defaultType = packageSharingTypes.find(type => type === 'twin' && offered(deal, type)) ?? packageSharingTypes.find(type => offered(deal, type)) ?? 'single';
   const defaults: PackageSelection = { departure: departures[0] ?? '', adults: packageSharingPlaces[defaultType], children: [], rooms: [{ sharing: defaultType, adults: packageSharingPlaces[defaultType] }] };
@@ -112,7 +112,11 @@ export function readPackageSelection(deal: PackageDealDraft, params: URLSearchPa
   if (adultsParam !== undefined && adults !== parsedAdults) reset = true;
   const agesParam = get('childAges');
   const ageStrings = agesParam ? agesParam.split(',') : [];
-  const validAges = ageStrings.length <= packageSelectionLimits.children && ageStrings.every(age => /^\d+$/.test(age) && Number(age) <= packageSelectionLimits.childAge);
+  const validAges = ageStrings.length <= packageSelectionLimits.children && ageStrings.every(age =>
+    preserveIncompleteAllocation
+      ? age.trim() !== '' && Number.isFinite(Number(age))
+      : /^\d+$/.test(age) && Number(age) <= packageSelectionLimits.childAge,
+  );
   const ages = validAges ? ageStrings.map(Number) : [];
   if (!validAges) reset = true;
   const roomsParam = get('rooms');
@@ -145,7 +149,7 @@ export function readPackageSelection(deal: PackageDealDraft, params: URLSearchPa
   else if (iIndex !== nonOccupying.length) valid = false;
   if (cIndex !== occupying.length) valid = false;
   let selection: PackageSelection = { departure, adults, children, rooms };
-  if (!valid || !validAllocation(deal, selection)) {
+  if (!valid || (!preserveIncompleteAllocation && !validAllocation(deal, selection))) {
     const suggestion = suggestPackageAllocation(deal, selection);
     selection = suggestion ?? { ...selection, rooms: selection.rooms.map((room, index) => ({ ...room, adults: index === 0 ? adults : 0 })), children: selection.children.map(child => ({ ...child, room: 0 })) };
     if (hasParams) allocationReset = true;
