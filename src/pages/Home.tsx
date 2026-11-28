@@ -6,6 +6,7 @@ import TrendingPackages from '../components/home/TrendingPackages';
 import WhyChooseUs from '../components/home/WhyChooseUs';
 import BlogSection from '../components/home/BlogSection';
 import CustomerReviews from '../components/home/CustomerReviews';
+import HotelOffers from '../components/home/HotelOffers';
 
 const Home: React.FC = () => {
   return (
@@ -14,6 +15,7 @@ const Home: React.FC = () => {
       <BookingWidget />
       <ServicesSection />
       <TrendingPackages />
+      <HotelOffers />
       <WhyChooseUs />
       <CustomerReviews />
       <BlogSection />

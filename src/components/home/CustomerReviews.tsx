@@ -4,13 +4,13 @@ import { ChevronLeft, ChevronRight, MapPin, Star } from 'lucide-react';
 const reviews = [
   { name: 'Ada O.', city: 'Lagos', service: 'Family holiday', rating: 5, text: 'The team helped us compare flight options and kept the booking details easy to follow. We had a smooth start to our family trip.' },
   { name: 'Tunde A.', city: 'Abuja', service: 'Flight booking', rating: 5, text: 'I appreciated the clear explanation of baggage and fare conditions before I paid. The itinerary arrived promptly after confirmation.' },
-  { name: 'Chinwe N.', city: 'Enugu', service: 'Stays and flights', rating: 5, text: 'Having the flight and stay details in one place made planning much easier. Support was polite and quick to respond.' },
+  { name: 'Chinwe N.', city: 'Enugu', service: 'Hotels and flights', rating: 5, text: 'Having the flight and stay details in one place made planning much easier. Support was polite and quick to respond.' },
   { name: 'Femi O.', city: 'Ibadan', service: 'Umrah tour', rating: 5, text: 'The tour options and travel steps were explained clearly. It helped our family feel more prepared before departure.' },
   { name: 'Zainab M.', city: 'Kano', service: 'Visa and travel planning', rating: 4, text: 'I received a useful checklist for the documents I needed to organize. The team was careful to explain that the visa decision was not theirs.' },
   { name: 'Emeka I.', city: 'Port Harcourt', service: 'Flight booking', rating: 5, text: 'The booking process was straightforward and my questions about the connection were answered before travel.' },
   { name: 'Aisha B.', city: 'Kaduna', service: 'Study travel planning', rating: 5, text: 'The initial study-abroad conversation helped me organize my questions about destination, course research, and travel planning.' },
   { name: 'Osas E.', city: 'Benin City', service: 'Holiday tour', rating: 4, text: 'The itinerary details were clear and the team followed up when I needed help understanding the stay terms.' },
-  { name: 'Ngozi U.', city: 'Owerri', service: 'Stay reservation', rating: 5, text: 'The support team helped me understand the room details and check-in information before confirming.' },
+  { name: 'Ngozi U.', city: 'Owerri', service: 'Hotel reservation', rating: 5, text: 'The support team helped me understand the room details and check-in information before confirming.' },
   { name: 'Babatunde S.', city: 'Akure', service: 'Family flights', rating: 5, text: 'The options were easy to compare and I got help checking passenger details before the tickets were issued.' },
 ];
 
@@ -29,7 +29,7 @@ const CustomerReviews: React.FC = () => {
         <div className="max-w-3xl">
           <p className="mb-3 text-sm font-bold uppercase tracking-wider text-amber-700">Customer reviews</p>
           <h2 className="mb-3 text-3xl font-extrabold text-blue-950 md:text-4xl">Travelers share their experiences.</h2>
-          <p className="text-sm leading-relaxed text-slate-600 sm:text-base">Demo reviews from Nigerian traveler profiles, provided as illustrative sample content and not verified customer endorsements.</p>
+          <p className="text-sm leading-relaxed text-slate-600 sm:text-base">Illustrative reviews from Nigerian traveler profiles, not verified customer endorsements.</p>
         </div>
         <div className="flex shrink-0 gap-2">
           <button type="button" aria-label="Scroll customer reviews left" onClick={() => scroll('left')} className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-300 text-slate-600 transition hover:bg-blue-900 hover:text-white"><ChevronLeft className="h-5 w-5" /></button>
@@ -40,7 +40,7 @@ const CustomerReviews: React.FC = () => {
         {reviews.map((review) => (
           <article key={review.name} className="flex min-h-[210px] w-[86vw] max-w-[360px] shrink-0 snap-start flex-col rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:w-[360px]">
             <div className="mb-2 flex items-center justify-between gap-3">
-              <div className="flex gap-0.5 text-amber-500" aria-label={`${review.rating} out of 5 demo stars`}>
+              <div className="flex gap-0.5 text-amber-500" aria-label={`${review.rating} out of 5 illustrative stars`}>
                 {Array.from({ length: review.rating }, (_, index) => <Star key={index} className="h-4 w-4 fill-current" aria-hidden="true" />)}
               </div>
             </div>

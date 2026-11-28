@@ -5,7 +5,7 @@ import { Plane, Hotel, Map, FileText } from 'lucide-react';
 const ServicesSection: React.FC = () => {
   const services = [
     { icon: Plane, title: "Global Flights", desc: "Best fares across 500+ airlines worldwide.", to: '/flights' },
-    { icon: Hotel, title: "Luxury Stays", desc: "Curated stays from boutique to 5-star.", to: '/hotels' },
+    { icon: Hotel, title: "Luxury Hotels", desc: "Curated hotels from boutique to 5-star.", to: '/hotels' },
     { icon: Map, title: "Hajj & Umrah", desc: "Premium, spiritually guided pilgrimage tours.", to: '/umrah' },
     { icon: FileText, title: "Visa Assistance", desc: "Fast, stress-free visa processing.", to: '/visas' },
   ];

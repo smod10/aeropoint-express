@@ -3,10 +3,19 @@ import { Filter, Search, ChevronDown, X, MapPin, Star } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import HotelCard from '../components/hotels/HotelCard';
 import HotelsForm from '../components/BookingWidget/HotelsForm';
+import { dayOffset, sampleHotelDeals } from '../data/hotelDeals';
+import { formatHotelMoney, matchHotelDeal, type HotelSearch } from '../utils/hotelDealSearch';
 
 const HotelSearchResults: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const search = location.state as HotelSearch | null;
+  const [selectedAmenities, setSelectedAmenities] = useState<string[]>([]);
+  const deals = search ? sampleHotelDeals.flatMap(deal => {
+    if (!selectedAmenities.every(item => deal.hotel.amenities.includes(item))) return [];
+    const matches = matchHotelDeal(deal, search, dayOffset(0));
+    return matches.length ? [matches[0]] : [];
+  }) : [];
   const [priceRange, setPriceRange] = useState(2500000);
   const [activeTab, setActiveTab] = useState('recommended');
 
@@ -41,8 +50,8 @@ const HotelSearchResults: React.FC = () => {
           <div className="hidden md:flex items-center space-x-4 cursor-pointer hover:text-amber-500 transition-colors" onClick={() => setShowDesktopModifyForm(!showDesktopModifyForm)}>
             <div className="p-3 bg-white/10 rounded-xl"><MapPin className="w-6 h-6 text-amber-500" /></div>
             <div>
-              <div className="text-2xl font-black tracking-tight">London, United Kingdom</div>
-              <div className="text-xs text-blue-200">28 Jun - 03 Jul 2026 • 2 Guests, 1 Room</div>
+              <div className="text-2xl font-black tracking-tight">{search?.destination || 'Hotel search'}</div>
+              <div className="text-xs text-blue-200">{search ? `${search.checkInDate} – ${search.checkOutDate} • ${search.adults + search.children} guests, ${search.rooms} rooms` : 'Choose dates and guests to see offers'}</div>
             </div>
           </div>
 
@@ -53,15 +62,15 @@ const HotelSearchResults: React.FC = () => {
           {/* Mobile Search Header */}
           <div className="flex flex-col md:hidden gap-3 w-full items-center">
             <button onClick={() => setShowMobileSearchModal(true)} className="font-bold text-xl tracking-wide hover:text-amber-500 transition-colors truncate w-full text-center">
-              London, UK
+              {search?.destination || 'Hotel search'}
             </button>
 
             <div className="flex flex-row items-center justify-center gap-2 w-full max-w-sm">
               <button onClick={() => setShowMobileSearchModal(true)} className="flex-1 bg-white/10 px-3 py-2.5 rounded-lg border border-white/20 text-xs text-white text-center font-bold truncate transition-colors hover:bg-white/20">
-                28 Jun - 03 Jul
+                {search ? `${search.checkInDate} – ${search.checkOutDate}` : 'Choose dates'}
               </button>
               <button onClick={() => setShowMobileSearchModal(true)} className="flex-1 bg-white/10 px-3 py-2.5 rounded-lg border border-white/20 text-xs text-white text-center font-bold truncate transition-colors hover:bg-white/20">
-                2 Guests, 1 Rm
+                {search ? `${search.adults + search.children} guests, ${search.rooms} rooms` : 'Choose guests'}
               </button>
               <button onClick={() => setShowMobileSearchModal(true)} className="bg-amber-500 hover:bg-amber-400 text-blue-950 p-2.5 rounded-lg shrink-0 flex items-center justify-center shadow-lg transition-colors">
                 <Search className="w-4 h-4" />
@@ -76,7 +85,7 @@ const HotelSearchResults: React.FC = () => {
         <div className="hidden md:block bg-blue-900/5 border-b border-slate-200 w-full relative z-0 pb-6 shadow-inner animate-fade-in">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
             <div className="bg-white rounded-2xl shadow-xl p-6 border border-slate-100">
-              <HotelsForm />
+              <HotelsForm initialSearch={search} onSearch={() => setShowDesktopModifyForm(false)} />
             </div>
           </div>
         </div>
@@ -90,7 +99,7 @@ const HotelSearchResults: React.FC = () => {
               <X className="w-5 h-5" />
             </button>
             <h2 className="text-xl font-black text-blue-950 mb-6">Modify Search</h2>
-            <HotelsForm />
+            <HotelsForm initialSearch={search} onSearch={() => setShowMobileSearchModal(false)} />
           </div>
         </div>
       )}
@@ -108,7 +117,7 @@ const HotelSearchResults: React.FC = () => {
                   <Filter className="w-4 h-4 md:w-5 md:h-5 mr-2 text-amber-500" /> Filters
                 </h3>
                 <div className="flex items-center gap-4">
-                  <button className="text-xs md:text-sm text-blue-600 font-bold hover:underline" onClick={(e) => e.stopPropagation()}>Reset</button>
+                  <button className="text-xs md:text-sm text-blue-600 font-bold hover:underline" onClick={(e) => { e.stopPropagation(); setSelectedAmenities([]); }}>Reset</button>
                   <ChevronDown className={`w-5 h-5 text-slate-500 lg:hidden transform transition-transform ${isMobileFilterOpen ? 'rotate-180' : ''}`} />
                 </div>
               </div>
@@ -165,7 +174,7 @@ const HotelSearchResults: React.FC = () => {
                   </div>
                   {openFilters.propertyType && (
                     <div className="space-y-3 mt-4 animate-fade-in">
-                      {['Stay', 'Resort', 'Apartment', 'Villa'].map((type, i) => (
+                      {['Hotel', 'Resort', 'Apartment', 'Villa'].map((type, i) => (
                         <label key={i} className="flex items-center space-x-3 cursor-pointer group">
                           <input type="checkbox" className="w-4 h-4 text-blue-900 rounded border-slate-300 focus:ring-blue-900" />
                           <span className="text-slate-600 text-sm font-semibold group-hover:text-blue-900 flex-1">{type}</span>
@@ -183,9 +192,9 @@ const HotelSearchResults: React.FC = () => {
                   </div>
                   {openFilters.amenities && (
                     <div className="space-y-3 mt-4 animate-fade-in">
-                      {['Free Wi-Fi', 'Swimming Pool', 'Spa', 'Breakfast Included', 'Gym'].map((item, i) => (
+                      {['Wi-Fi', 'Pool', 'Parking', 'Breakfast', 'Air conditioning', 'Gym', 'Spa', 'Airport shuttle', 'Restaurant'].map((item, i) => (
                         <label key={i} className="flex items-center space-x-3 cursor-pointer group">
-                          <input type="checkbox" className="w-4 h-4 text-blue-900 rounded border-slate-300 focus:ring-blue-900" />
+                          <input type="checkbox" checked={selectedAmenities.includes(item)} onChange={event => setSelectedAmenities(previous => event.target.checked ? [...previous, item] : previous.filter(value => value !== item))} className="w-4 h-4 text-blue-900 rounded border-slate-300 focus:ring-blue-900" />
                           <span className="text-slate-600 text-sm font-semibold group-hover:text-blue-900 flex-1">{item}</span>
                         </label>
                       ))}
@@ -219,19 +228,27 @@ const HotelSearchResults: React.FC = () => {
           </div>
 
           <div className="flex justify-between items-center mb-4 pb-4 px-2">
-            <h2 className="text-lg font-bold text-slate-700">London: 320 properties found</h2>
+            <h2 className="text-lg font-bold text-slate-700">Hotel results · {deals.length} special {deals.length === 1 ? 'offer' : 'offers'}</h2>
           </div>
 
           {/* Render Hotel Cards */}
           <div>
-            {mockHotels.map((hotel) => (
+            {deals.map(match => <HotelCard key={match.deal.id} id={match.deal.id} name={match.deal.hotel.name}
+              location={match.deal.hotel.location} stars={match.deal.hotel.starRating ?? 0}
+              pricePerNight={formatHotelMoney(match.deal.currency, Math.min(...match.rooms.flatMap(room => room.nightly.map(night => night.amount))))}
+              totalPrice={formatHotelMoney(match.deal.currency, match.total)}
+              image={match.deal.hotel.photos.find(photo => photo.id === match.deal.hotel.coverPhotoId)?.src || ''}
+              amenities={match.deal.hotel.amenities} specialOffer stayLabel={`Price for ${match.nights} nights`}
+              cancellationText={match.deal.cancellationPolicy.type === 'free-until' ? `Free cancellation until ${match.deal.cancellationPolicy.daysBefore} days before` : undefined}
+              onBookNow={() => navigate(`/hotels/deals/${match.deal.id}`, { state: { search } })} />)}
+            {mockHotels.filter(hotel => selectedAmenities.every(item => hotel.amenities.some(amenity => amenity === item || (item === 'Wi-Fi' && amenity === 'Free Wi-Fi') || (item === 'Breakfast' && amenity === 'Breakfast Included')))).map((hotel) => (
               <HotelCard key={hotel.id} {...hotel} onBookNow={() => navigate('/hotels/details', { state: { hotel, checkInDate: location.state?.checkInDate } })} />
             ))}
           </div>
 
           <div className="mt-8 text-center">
             <button onClick={() => navigate('/hotels')} className="bg-blue-50 hover:bg-blue-100 text-blue-900 font-bold py-3 px-8 rounded-xl transition-colors border border-blue-100">
-              Load More Stays
+              Load More Hotels
             </button>
           </div>
         </main>

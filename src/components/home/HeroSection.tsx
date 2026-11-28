@@ -10,7 +10,7 @@ const HeroSection: React.FC = () => (
         Your Journey <br className="hidden md:block"/> Starts <span className="text-amber-500">Here</span>.
       </h1>
       <p className="text-sm sm:text-base md:text-xl text-white/90 max-w-2xl mx-auto font-light">
-        Book flights, comfortable stays, curated tours, and streamlined visa services worldwide.
+        Book flights, comfortable hotels, curated tours, and streamlined visa services worldwide.
       </p>
     </div>
   </div>

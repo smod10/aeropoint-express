@@ -65,8 +65,8 @@ const Hotels: React.FC = () => {
       <div className="bg-blue-950 pt-32 pb-24 px-4 sm:px-6 lg:px-8 text-center relative overflow-hidden">
         <div className="absolute inset-0 opacity-20 bg-[url('https://images.unsplash.com/photo-1542314831-c6a4d142104d?w=2000&q=80')] bg-cover bg-center"></div>
         <div className="relative z-10 max-w-3xl mx-auto">
-          <h1 className="text-3xl md:text-5xl font-extrabold text-white mb-4 tracking-tight">Find Your Perfect Stay</h1>
-          <p className="text-blue-200 text-lg">Compare stays at over 2 million properties, resorts, and villas worldwide.</p>
+          <h1 className="text-3xl md:text-5xl font-extrabold text-white mb-4 tracking-tight">Find Your Perfect Hotel</h1>
+          <p className="text-blue-200 text-lg">Compare hotels, resorts, and villas worldwide.</p>
         </div>
       </div>
 
@@ -108,7 +108,7 @@ const Hotels: React.FC = () => {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-24 overflow-hidden">
         <div className="flex justify-between items-end mb-8">
           <div>
-            <h2 className="text-2xl md:text-3xl font-extrabold text-blue-950 mb-2">Trending Luxury Stays</h2>
+            <h2 className="text-2xl md:text-3xl font-extrabold text-blue-950 mb-2">Trending Luxury Hotels</h2>
             <p className="text-slate-500">Highly-rated properties our travelers are loving right now.</p>
           </div>
           <div className="hidden md:flex gap-2">

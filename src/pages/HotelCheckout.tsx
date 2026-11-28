@@ -23,7 +23,7 @@ const HotelCheckout: React.FC = () => {
         
         {/* Checkout Header & Stepper */}
         <div className="mb-10 text-center">
-          <h1 className="text-3xl font-extrabold text-blue-950 mb-6">Complete Your Stay Booking</h1>
+          <h1 className="text-3xl font-extrabold text-blue-950 mb-6">Complete Your Hotel Booking</h1>
           <div className="flex justify-center items-center max-w-2xl mx-auto">
             {[1, 2, 3].map((num, i) => (
               <React.Fragment key={num}>
@@ -153,7 +153,7 @@ const HotelCheckout: React.FC = () => {
                   {couponApplied && <p className="text-emerald-600 font-bold text-sm mt-3 flex items-center"><Check className="w-4 h-4 mr-1" /> Coupon APPLIED (-10% OFF)</p>}
                 </div>
 
-                <PaystackPayment amount={couponApplied ? 630000 : 700000} description="Stay booking" depositRate={0.3} travelDate={checkInDate} />
+                <PaystackPayment amount={couponApplied ? 630000 : 700000} description="Hotel booking" depositRate={0.3} travelDate={checkInDate} />
               </div>
             )}
 

@@ -1,0 +1,24 @@
+import type { HotelDealMatch } from '../utils/hotelDealSearch';
+
+export type HotelDemoBooking = {
+  id: string;
+  guestName: string;
+  email: string;
+  phone: string;
+  match: HotelDealMatch;
+  createdAt: string;
+  status: 'Pending confirmation';
+  amountPaid: number;
+};
+
+const bookings: HotelDemoBooking[] = [];
+
+export function createHotelDemoBooking(guestName: string, email: string, phone: string, match: HotelDealMatch): HotelDemoBooking {
+  const booking: HotelDemoBooking = { id: `HD-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, guestName, email, phone, match: structuredClone(match), createdAt: new Date().toISOString(), status: 'Pending confirmation', amountPaid: 0 };
+  bookings.push(booking);
+  return booking;
+}
+
+export function findHotelDemoBooking(id: string): HotelDemoBooking | undefined {
+  return bookings.find(booking => booking.id === id);
+}

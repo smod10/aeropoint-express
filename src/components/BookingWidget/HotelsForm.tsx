@@ -2,16 +2,20 @@ import React, { useRef, useState } from 'react';
 import { MapPin, Calendar, Users, Search } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { openDatePicker } from '../../utils/dates';
+import type { HotelSearch } from '../../utils/hotelDealSearch';
 
-const HotelsForm: React.FC = () => {
+const HotelsForm: React.FC<{ initialSearch?: HotelSearch | null; onSearch?: () => void }> = ({ initialSearch, onSearch }) => {
   const navigate = useNavigate();
   const [showGuests, setShowGuests] = useState(false);
-  const [guests, setGuests] = useState({ rooms: 1, adults: 2, children: 0 });
-  const [checkInDate, setCheckInDate] = useState('');
-  const [checkOutDate, setCheckOutDate] = useState('');
+  const [guests, setGuests] = useState({ rooms: initialSearch?.rooms ?? 1, adults: initialSearch?.adults ?? 2, children: initialSearch?.children ?? 0 });
+  const [checkInDate, setCheckInDate] = useState(initialSearch?.checkInDate ?? '');
+  const [checkOutDate, setCheckOutDate] = useState(initialSearch?.checkOutDate ?? '');
+  const [destination, setDestination] = useState(initialSearch?.destination ?? '');
+  const [error, setError] = useState('');
   const checkOutInputRef = useRef<HTMLInputElement>(null);
 
-  const today = new Date().toISOString().split('T')[0];
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
   const updateGuest = (type: 'rooms' | 'adults' | 'children', increment: boolean) => {
     setGuests(prev => {
@@ -24,7 +28,12 @@ const HotelsForm: React.FC = () => {
   };
 
   const handleSearch = () => {
-    navigate('/hotels/search', { state: { checkInDate, checkOutDate } });
+    if (!checkInDate || checkInDate < today || !checkOutDate || checkOutDate <= checkInDate || guests.adults < guests.rooms || guests.rooms > 8 || guests.adults > 32 || guests.children > 32) {
+      setError('Choose valid dates and at least one adult per room.');
+      return;
+    }
+    navigate('/hotels/search', { state: { destination, checkInDate, checkOutDate, ...guests } });
+    onSearch?.();
   };
 
   return (
@@ -34,9 +43,10 @@ const HotelsForm: React.FC = () => {
           <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
             <MapPin className="h-5 w-5 text-slate-400" />
           </div>
-          <input type="text" className="w-full pl-12 pr-4 py-4 md:py-5 bg-white text-slate-800 font-semibold focus:outline-none rounded-xl placeholder-slate-400" placeholder="City, stay, or destination" />
+          <input type="text" value={destination} onChange={event => setDestination(event.target.value)} className="w-full pl-12 pr-4 py-4 md:py-5 bg-white text-slate-800 font-semibold focus:outline-none rounded-xl placeholder-slate-400" placeholder="City, hotel, or destination" />
           <span className="absolute top-1 left-12 text-[10px] text-slate-400 font-medium uppercase tracking-wider">Destination</span>
         </div>
+        {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
 
         <div className="flex flex-col md:flex-row flex-[1.35] border border-slate-200 rounded-xl overflow-hidden divide-y md:divide-y-0 md:divide-x divide-slate-200 focus-within:ring-2 focus-within:ring-blue-900/20">
           <div className="flex-1 relative group">

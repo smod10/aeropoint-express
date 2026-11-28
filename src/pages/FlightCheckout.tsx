@@ -38,10 +38,10 @@ const FlightCheckout: React.FC = () => {
           <div className="mt-6 border-y border-slate-200 py-4 text-left">
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Booking status</p>
             <p className="mt-1 text-lg font-bold text-amber-700">Pending ticketing</p>
-            <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-slate-500">Demo reference</p>
+            <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-slate-500">Reference</p>
             <p className="mt-1 font-semibold text-slate-800">{demoPaymentReference}</p>
           </div>
-          <p className="mt-5 text-xs leading-relaxed text-slate-500">This demo confirmation is held in page memory only. It is not saved and will disappear when you leave or reload this page.</p>
+          <p className="mt-5 text-xs leading-relaxed text-slate-500">This simulated confirmation is held in page memory only. It is not saved and will disappear when you leave or reload this page.</p>
         </section>
       </main>
     );
@@ -208,9 +208,9 @@ const FlightCheckout: React.FC = () => {
 
                 <PaystackPayment amount={total} description="Flight booking" depositRate={0.75} travelDate={booking.departDate} />
                 {booking.dealId && <section className="rounded-xl border border-amber-200 bg-amber-50 p-5">
-                  <h2 className="font-bold text-blue-950">Checkout demo</h2>
+                  <h2 className="font-bold text-blue-950">Checkout preview</h2>
                   <p className="mt-1 text-sm text-slate-600">Simulate a successful payment to preview the deal ticketing confirmation. No payment will be processed.</p>
-                  <button type="button" onClick={() => setDemoPaymentReference(`DEAL-DEMO-${Date.now()}`)} className="mt-4 min-h-11 rounded-lg bg-amber-500 px-5 py-3 text-sm font-bold text-slate-950 transition-colors hover:bg-amber-600">Simulate successful payment</button>
+                  <button type="button" onClick={() => setDemoPaymentReference(`DEAL-${Date.now()}`)} className="mt-4 min-h-11 rounded-lg bg-amber-500 px-5 py-3 text-sm font-bold text-slate-950 transition-colors hover:bg-amber-600">Simulate successful payment</button>
                 </section>}
               </div>
             )}

@@ -58,12 +58,12 @@ const TrendingPackages: React.FC = () => {
     }))
     : activeCategory === 'flights' ? flightOffers : hotelOffers;
 
-  const sectionTitle = activeCategory === 'packages' ? 'Tours' : activeCategory === 'flights' ? 'Flight Offers' : 'Stay Offers';
+  const sectionTitle = activeCategory === 'packages' ? 'Tours' : activeCategory === 'flights' ? 'Flight Offers' : 'Hotel Offers';
   const sectionDescription = activeCategory === 'packages'
     ? 'Discover our handpicked holiday and pilgrimage tours designed for comfort and memorable moments.'
     : activeCategory === 'flights'
       ? 'Explore featured routes and fares from destinations across the region and around the world.'
-      : 'Browse featured stays in popular destinations and find the right base for your trip.';
+      : 'Browse featured hotels in popular destinations and find the right base for your trip.';
 
   return (
     <section className="py-20 bg-blue-950 px-4 sm:px-6 lg:px-8 overflow-hidden">
@@ -83,7 +83,7 @@ const TrendingPackages: React.FC = () => {
             {[
               { id: 'packages', label: 'Tours' },
               { id: 'flights', label: 'Flight offers' },
-              { id: 'hotels', label: 'Stays' },
+              { id: 'hotels', label: 'Hotels' },
             ].map((category) => (
               <button
                 key={category.id}
@@ -101,7 +101,7 @@ const TrendingPackages: React.FC = () => {
           </div>
           <div className="mt-6 flex items-center justify-between gap-4 border-t border-white/10 pt-4">
             <Link to={activeCategory === 'packages' ? '/packages' : activeCategory === 'flights' ? '/flights' : '/hotels'} className="text-amber-500 font-semibold flex items-center hover:text-amber-400 transition-colors">
-              View All {activeCategory === 'packages' ? 'tours' : activeCategory === 'flights' ? 'flights' : 'stays'} <ArrowRight className="w-4 h-4 ml-2" />
+              View All {activeCategory === 'packages' ? 'tours' : activeCategory === 'flights' ? 'flights' : 'hotels'} <ArrowRight className="w-4 h-4 ml-2" />
             </Link>
             <div className="flex gap-2">
               <button type="button" aria-label="Scroll curated experiences left" onClick={() => scroll('left')} className="w-10 h-10 rounded-full border border-blue-800 flex items-center justify-center text-blue-200 hover:bg-blue-800 hover:text-white transition-colors">
@@ -151,7 +151,7 @@ const TrendingPackages: React.FC = () => {
                 <div className="flex items-center gap-2 bg-slate-100 px-2 py-1 rounded text-xs font-bold text-slate-700 w-max mb-3">
                   {offer.rating !== undefined
                     ? <><Star className="w-3 h-3 text-amber-500 fill-amber-500" /> {offer.rating}</>
-                    : activeCategory === 'flights' ? 'Featured flight offer' : 'Featured stay'}
+                    : activeCategory === 'flights' ? 'Featured flight offer' : 'Featured hotel'}
                 </div>
                 <p className="text-slate-500 text-sm mb-3 line-clamp-2">{offer.detail}</p>
                 <div className="flex justify-between items-center pt-3 border-t border-slate-100">

@@ -9,7 +9,7 @@ type BookingFilter = 'all' | 'upcoming' | 'manage' | 'refunds';
 const categories: { label: string; value: BookingCategory | 'all' }[] = [
   { label: 'All Bookings', value: 'all' },
   { label: 'Flights', value: 'Flight' },
-  { label: 'Stays', value: 'Stay' },
+  { label: 'Hotels', value: 'Stay' },
   { label: 'Tours', value: 'Tours' },
   { label: 'Umrah', value: 'Umrah' },
   { label: 'Visa', value: 'Visa' },
@@ -17,7 +17,7 @@ const categories: { label: string; value: BookingCategory | 'all' }[] = [
 
 const newBookingLinks = [
   { label: 'Flights', to: '/flights' },
-  { label: 'Stays', to: '/hotels' },
+  { label: 'Hotels', to: '/hotels' },
   { label: 'Tours', to: '/packages' },
   { label: 'Umrah', to: '/umrah' },
   { label: 'Visa', to: '/visas' },
@@ -219,14 +219,14 @@ const CustomerDashboard: React.FC = () => {
                   <table className="w-full min-w-[850px] border-collapse text-left text-sm">
                     <thead className="bg-slate-100 text-xs uppercase tracking-wide text-slate-600"><tr>{['Booking Reference', 'Type', 'Booking Details', 'Date', 'Status', 'Amount', 'Manage'].map((heading) => <th key={heading} className="px-3 py-3 font-bold">{heading}</th>)}</tr></thead>
                     <tbody className="divide-y divide-slate-200 bg-white">{filteredBookings.slice(0, visibleCount).map((booking) => <tr key={booking.reference} className={`align-top ${canPayBalance(booking) ? 'bg-amber-50/60' : ''}`}>
-                      <td className="px-3 py-4"><Link to={`/dashboard/bookings/${booking.reference}`} className="font-bold text-blue-900 underline underline-offset-2">{booking.reference}</Link></td><td className="px-3 py-4 text-slate-700">{booking.category}</td>
+                      <td className="px-3 py-4"><Link to={`/dashboard/bookings/${booking.reference}`} className="font-bold text-blue-900 underline underline-offset-2">{booking.reference}</Link></td><td className="px-3 py-4 text-slate-700">{booking.category === 'Stay' ? 'Hotel' : booking.category}</td>
                       <td className="max-w-[260px] px-3 py-4"><span className="block font-semibold text-slate-900">{booking.title}</span><span className="mt-1 block text-xs text-slate-500">{booking.summary}</span>{balanceBadge(booking)}</td><td className="whitespace-nowrap px-3 py-4 text-slate-700">{booking.dateLabel}</td>
                       <td className="px-3 py-4"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-bold ${statusClass(booking.status)}`}>{booking.status}</span></td><td className="whitespace-nowrap px-3 py-4 font-semibold text-slate-900">{formatBookingAmount(booking.amount)}</td><td className="px-3 py-4">{renderManageMenu(booking)}</td>
                     </tr>)}</tbody>
                   </table>
                 </div>
                 <div className="mt-3 space-y-2 lg:hidden sm:mt-4 sm:space-y-3">{filteredBookings.slice(0, visibleCount).map((booking) => <article key={booking.reference} className={`border-y border-slate-200 p-3 sm:p-4 ${canPayBalance(booking) ? 'border-l-4 border-l-amber-500 bg-amber-50/60' : 'bg-white'}`}>
-                  <div className="flex items-start justify-between gap-3"><div><Link to={`/dashboard/bookings/${booking.reference}`} className="font-bold text-blue-900 underline underline-offset-2">{booking.reference}</Link><p className="mt-1 text-xs text-slate-500">{booking.category}</p></div><span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${statusClass(booking.status)}`}>{booking.status}</span></div>
+                  <div className="flex items-start justify-between gap-3"><div><Link to={`/dashboard/bookings/${booking.reference}`} className="font-bold text-blue-900 underline underline-offset-2">{booking.reference}</Link><p className="mt-1 text-xs text-slate-500">{booking.category === 'Stay' ? 'Hotel' : booking.category}</p></div><span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${statusClass(booking.status)}`}>{booking.status}</span></div>
                   <h3 className="mt-2 font-bold text-slate-900">{booking.title}</h3><p className="mt-1 text-sm text-slate-600">{booking.summary}</p>{balanceBadge(booking)}                  <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-sm"><div><dt className="text-xs text-slate-500">Date</dt><dd className="mt-1 font-medium text-slate-800">{booking.dateLabel}</dd></div><div><dt className="text-xs text-slate-500">Amount</dt><dd className="mt-1 font-semibold text-slate-900">{formatBookingAmount(booking.amount)}</dd></div></dl>
                   <div className="mt-3 border-t border-slate-100 pt-2.5">{renderManageMenu(booking)}</div>
                 </article>)}</div>

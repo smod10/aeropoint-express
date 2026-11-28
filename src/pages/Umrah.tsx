@@ -55,7 +55,7 @@ const Umrah: React.FC = () => {
                 <HeartHandshake className="w-7 h-7" />
               </div>
               <h3 className="font-bold text-slate-800 mb-2">End-to-End Care</h3>
-              <p className="text-sm text-slate-500 leading-relaxed">From your doorstep to the Holy Lands and back, our team handles flights, stays, and all ground logistics.</p>
+              <p className="text-sm text-slate-500 leading-relaxed">From your doorstep to the Holy Lands and back, our team handles flights, hotels, and all ground logistics.</p>
             </div>
           </div>
         </div>

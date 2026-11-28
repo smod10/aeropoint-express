@@ -23,7 +23,7 @@ const Navbar: React.FC<NavbarProps> = ({ isScrolled, mobileMenuOpen, setMobileMe
 
   const links = [
     { name: 'Flights', path: '/flights' },
-    { name: 'Stays', path: '/hotels' },
+    { name: 'Hotels', path: '/hotels' },
     { name: 'Visas', path: '/visas' },
     { name: 'Study', path: '/study' },
     { name: 'Hajj & Umrah', path: '/umrah' },

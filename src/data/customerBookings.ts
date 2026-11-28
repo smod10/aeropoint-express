@@ -88,13 +88,13 @@ export const customerBookings: CustomerBooking[] = [
     paymentStatus: 'Deposit paid',
     travellers: 'Amara Okafor and guest · 2 guests',
     details: [
-      { label: 'Stay', value: 'Eko Hotel & Suites, Lagos' },
+      { label: 'Hotel', value: 'Eko Hotel & Suites, Lagos' },
       { label: 'Room', value: 'Deluxe Ocean View · 1 room' },
       { label: 'Check-in', value: '08 Dec 2026 · from 15:00' },
       { label: 'Check-out', value: '12 Dec 2026 · by 11:00' },
       { label: 'Guests', value: '2 adults' },
     ],
-    documents: ['Invoice', 'Stay confirmation'],
+    documents: ['Invoice', 'Hotel confirmation'],
     notes: 'Late arrival expected after 21:00.',
   },
   {

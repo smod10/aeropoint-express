@@ -10,7 +10,7 @@ const BookingWidget: React.FC = () => {
 
   const tabs = [
     { id: 'flights', label: 'Flights', icon: Plane },
-    { id: 'hotels', label: 'Stays', icon: Hotel },
+    { id: 'hotels', label: 'Hotels', icon: Hotel },
     { id: 'packages', label: 'Tours', icon: Map },
     { id: 'visas', label: 'Visas', icon: FileText },
   ];

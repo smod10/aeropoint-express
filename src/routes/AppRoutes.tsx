@@ -24,8 +24,12 @@ import FlightCheckout from '../pages/FlightCheckout';
 import HotelSearchResults from '../pages/HotelSearchResults';
 import HotelDetails from '../pages/HotelDetails';
 import HotelCheckout from '../pages/HotelCheckout';
+import HotelDealDetails from '../pages/HotelDealDetails';
+import HotelDealCheckout from '../pages/HotelDealCheckout';
+import HotelDealConfirmation from '../pages/HotelDealConfirmation';
 import PackageDetails from '../pages/PackageDetails';
 import PackageCheckout from '../pages/PackageCheckout';
+import PackageDealDetails from '../pages/PackageDealDetails';
 import AdminTours from '../pages/AdminTours';
 import Auth from '../pages/Auth';
 import EmailVerification from '../pages/EmailVerification.tsx';
@@ -49,11 +53,15 @@ const AppRoutes: React.FC = () => {
           <Route path="/hotels/search" element={<HotelSearchResults />} />
           <Route path="/hotels/details" element={<HotelDetails />} />
           <Route path="/hotels/checkout" element={<HotelCheckout />} />
+          <Route path="/hotels/deals/:id" element={<HotelDealDetails />} />
+          <Route path="/hotels/deals/:id/checkout" element={<HotelDealCheckout />} />
+          <Route path="/hotels/deal-confirmation/:id" element={<HotelDealConfirmation />} />
 
           <Route path="/packages" element={<Packages />} />
           <Route path="/packages/details" element={<PackageDetails />} />
           <Route path="/packages/details/:slug" element={<PackageDetails />} />
           <Route path="/packages/checkout" element={<PackageCheckout />} />
+          <Route path="/packages/deals/:id" element={<PackageDealDetails />} />
           <Route path="/admin/tours" element={<AdminTours />} />
 
           <Route path="/visas" element={<Visas />} />

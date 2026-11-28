@@ -36,7 +36,7 @@ const Packages: React.FC = () => {
         <div className="absolute inset-0 opacity-20 bg-[url('https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?w=2000&q=80')] bg-cover bg-center"></div>
         <div className="relative z-10 max-w-3xl mx-auto">
           <h1 className="text-3xl md:text-5xl font-extrabold text-white mb-4 tracking-tight">Extraordinary Holidays</h1>
-          <p className="text-blue-200 text-lg">Curated travel experiences combining flights, luxury stays, and unforgettable tours.</p>
+          <p className="text-blue-200 text-lg">Curated travel experiences combining flights, luxury hotels, and unforgettable tours.</p>
         </div>
       </div>
 
