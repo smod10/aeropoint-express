@@ -6,6 +6,7 @@ import FlightsForm from '../components/BookingWidget/FlightsForm';
 import FlightDetailsModal from '../components/FlightDetailsModal';
 import { contactInfo } from '../data/contactInfo';
 import { sampleAirlineDeals } from '../data/airlineDeals';
+import { lagosToday } from '../seeds/dealSeeds';
 import { adaptDealsToSearchResults } from '../utils/dealFlightAdapter';
 
 function codeFromLocation(value: unknown, fallback: string): string {
@@ -98,7 +99,7 @@ const FlightSearchResults: React.FC = () => {
     returnDate: bookingContext.returnDate,
     tripType,
     passengerCount: bookingContext.passengers.adults + bookingContext.passengers.children + bookingContext.passengers.infants,
-    today: new Date().toISOString().slice(0, 10),
+    today: lagosToday(),
   });
   const allResultEntries = [
     ...mockFlights.map(flight => ({ flight, deal: undefined as (typeof dealResults)[number] | undefined })),
