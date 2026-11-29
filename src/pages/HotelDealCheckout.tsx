@@ -33,6 +33,7 @@ function Checkout({ deal }: { deal: HotelDeal }) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
+  const [specialRequests, setSpecialRequests] = useState('');
   const [error, setError] = useState('');
   const [changeSelection, setChangeSelection] = useState<HotelSelection>();
   const [submitting, setSubmitting] = useState(false);
@@ -87,6 +88,10 @@ function Checkout({ deal }: { deal: HotelDeal }) {
       reject('Enter your name, email and phone.');
       return;
     }
+    if (specialRequests.length > 500) {
+      reject('Special requests must be 500 characters or fewer.');
+      return;
+    }
 
     const params = new URLSearchParams(window.location.search);
     const currentToday = dayOffset(0);
@@ -112,7 +117,7 @@ function Checkout({ deal }: { deal: HotelDeal }) {
       rooms: current.quote.rooms, total: current.quote.total, nights: hotelNightsBetween(selection.checkIn, selection.checkOut),
       search: { destination: deal.hotel.location, checkInDate: selection.checkIn, checkOutDate: selection.checkOut, rooms: selection.rooms, adults: selection.adults, children: selection.children },
     };
-    const booking = createHotelDemoBooking(name.trim(), email.trim(), phone.trim(), match);
+    const booking = createHotelDemoBooking(name.trim(), email.trim(), phone.trim(), match, specialRequests);
     navigate(`/hotels/deal-confirmation/${booking.id}`, { replace: true });
   }
 
@@ -137,6 +142,8 @@ function Checkout({ deal }: { deal: HotelDeal }) {
       <label className="block font-semibold">Guest name<input required value={name} onChange={event => setName(event.target.value)} className="mt-1 w-full rounded border p-3" /></label>
       <label className="block font-semibold">Email<input required type="email" value={email} onChange={event => setEmail(event.target.value)} className="mt-1 w-full rounded border p-3" /></label>
       <label className="block font-semibold">Phone<input required type="tel" value={phone} onChange={event => setPhone(event.target.value)} className="mt-1 w-full rounded border p-3" /></label>
+      <label className="block font-semibold">Special requests (optional)<textarea maxLength={500} value={specialRequests} onChange={event => setSpecialRequests(event.target.value)} className="mt-1 w-full rounded border p-3" /></label>
+      <p className="text-sm text-slate-600">Requests are subject to hotel confirmation. {specialRequests.length}/500 characters.</p>
       <button disabled={submitting} className="rounded-lg bg-amber-500 px-5 py-3 font-bold disabled:cursor-not-allowed disabled:opacity-50">{submitting ? 'Submitting…' : 'Submit booking'}</button>
     </form>}
   </main>;

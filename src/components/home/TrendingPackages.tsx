@@ -3,6 +3,9 @@ import { Link } from 'react-router-dom';
 import { MapPin, Star, ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { getTourPackages } from '../../data/packages';
 import { imageFallbacks } from '../../utils/imageFallbacks';
+import { dayOffset, sampleHotelDeals } from '../../data/hotelDeals';
+import { offsetDate } from '../../seeds/dealSeeds';
+import { formatHotelMoney, hotelMatchUrl, hotelPricePerRoomNight, suggestedHotelStay } from '../../utils/hotelDealSearch';
 
 type OfferCategory = 'packages' | 'flights' | 'hotels';
 
@@ -25,13 +28,6 @@ const flightOffers: OfferCard[] = [
   { id: 'kano-jeddah', title: 'Kano to Jeddah', location: 'Kano (KAN) to Jeddah (JED)', image: 'https://images.unsplash.com/photo-1591604129939-f1efa4d9f7fa?w=800&q=80', price: '₦750,000', badge: 'Return flight', detail: 'Saudi Airlines', href: '/flights' },
 ];
 
-const hotelOffers: OfferCard[] = [
-  { id: 'ritz-london', title: 'The Ritz London', location: 'Mayfair, London', image: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800&q=80', price: '₦850,000', badge: 'London stay', detail: 'Indicative 5-night rate', href: '/hotels', rating: 5.0 },
-  { id: 'burj-al-arab', title: 'Burj Al Arab', location: 'Dubai, UAE', image: 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?w=800&q=80', price: '₦1,250,000', badge: 'Dubai stay', detail: 'Indicative 5-night rate', href: '/hotels', rating: 5.0 },
-  { id: 'four-seasons-paris', title: 'Four Seasons Paris', location: 'Paris, France', image: 'https://images.unsplash.com/photo-1502602898657-3e91760cbb34?w=800&q=80', price: '₦950,000', badge: 'Paris stay', detail: 'Indicative 5-night rate', href: '/hotels', rating: 4.9 },
-  { id: 'waldorf-maldives', title: 'Waldorf Astoria Maldives', location: 'Malé, Maldives', image: 'https://images.unsplash.com/photo-1514282401047-d79a71a590e8?w=800&q=80', price: '₦1,450,000', badge: 'Island stay', detail: 'Indicative 5-night rate', href: '/hotels', rating: 5.0 },
-];
-
 const TrendingPackages: React.FC = () => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [activeCategory, setActiveCategory] = useState<OfferCategory>('flights');
@@ -44,6 +40,7 @@ const TrendingPackages: React.FC = () => {
     }
   };
 
+  const today = dayOffset(0);
   const cards: OfferCard[] = activeCategory === 'packages'
     ? getTourPackages().map((pkg) => ({
       id: pkg.slug,
@@ -56,7 +53,15 @@ const TrendingPackages: React.FC = () => {
       href: `/packages/details/${pkg.slug}`,
       rating: pkg.rating,
     }))
-    : activeCategory === 'flights' ? flightOffers : hotelOffers;
+    : activeCategory === 'flights' ? flightOffers : sampleHotelDeals.filter(deal => deal.featured).flatMap(deal => {
+      const match = suggestedHotelStay(deal, today, days => offsetDate(today, days));
+      return match ? [{
+        id: deal.id, title: deal.hotel.name, location: deal.hotel.location,
+        image: deal.hotel.photos.find(photo => photo.id === deal.hotel.coverPhotoId)?.src ?? '',
+        price: formatHotelMoney(deal.currency, hotelPricePerRoomNight(match)), badge: 'Special offer',
+        detail: `${deal.title} · example per room per night`, href: hotelMatchUrl(match),
+      }] : [];
+    });
 
   const sectionTitle = activeCategory === 'packages' ? 'Tours' : activeCategory === 'flights' ? 'Flight Offers' : 'Hotel Offers';
   const sectionDescription = activeCategory === 'packages'
@@ -156,7 +161,7 @@ const TrendingPackages: React.FC = () => {
                 <p className="text-slate-500 text-sm mb-3 line-clamp-2">{offer.detail}</p>
                 <div className="flex justify-between items-center pt-3 border-t border-slate-100">
                   <div>
-                    <span className="text-[10px] text-slate-400 uppercase tracking-wider block mb-0.5">Starting from</span>
+                    <span className="text-[10px] text-slate-400 uppercase tracking-wider block mb-0.5">{activeCategory === 'hotels' ? 'Example stay' : 'Starting from'}</span>
                     <span className="text-lg font-extrabold text-blue-900">{offer.price}</span>
                   </div>
                 </div>

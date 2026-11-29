@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { dayOffset, sampleHotelDeals } from '../../data/hotelDeals';
-import { formatHotelMoney, matchHotelDeal, type HotelDealMatch } from '../../utils/hotelDealSearch';
+import { offsetDate } from '../../seeds/dealSeeds';
+import { formatHotelMoney, hotelMatchUrl, hotelPricePerRoomNight, suggestedHotelStay, type HotelDealMatch } from '../../utils/hotelDealSearch';
 
 export default function HotelOffers() {
   const navigate = useNavigate();
@@ -11,15 +12,8 @@ export default function HotelOffers() {
     Promise.resolve().then(() => {
       const today = dayOffset(0);
       const results = sampleHotelDeals.filter(deal => deal.featured).sort((a, b) => a.displayOrder - b.displayOrder).flatMap(deal => {
-        const nights = Math.max(deal.stayRules.minimumNights ?? 1, deal.stayNights ?? 1);
-        for (let offset = 0; offset <= 365; offset++) {
-          for (const adults of [2, 1]) {
-            const search = { destination: deal.hotel.location, checkInDate: dayOffset(offset), checkOutDate: dayOffset(offset + nights), rooms: 1, adults, children: 0 };
-            const match = matchHotelDeal(deal, search, today)[0];
-            if (match) return [match];
-          }
-        }
-        return [];
+        const match = suggestedHotelStay(deal, today, days => offsetDate(today, days));
+        return match ? [match] : [];
       });
       if (active) setOffers(results);
     });
@@ -33,8 +27,8 @@ export default function HotelOffers() {
       {offers.map(match => <article key={match.deal.id} className="w-72 shrink-0 snap-start overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm sm:w-80">
         <img className="h-40 w-full object-cover" src={match.deal.hotel.photos.find(photo => photo.id === match.deal.hotel.coverPhotoId)?.src} alt={match.deal.hotel.name} />
         <div className="space-y-2 p-4"><h3 className="font-bold text-blue-950">{match.deal.hotel.name}</h3><p className="text-sm text-slate-600">{match.deal.title}</p>
-          <p className="text-sm font-bold">From {formatHotelMoney(match.deal.currency, Math.min(...match.rooms.flatMap(room => room.nightly.map(night => night.amount))))} / night</p>
-          <button className="rounded-lg bg-amber-500 px-4 py-2 font-bold text-blue-950" onClick={() => navigate('/hotels/search', { state: match.search })}>Book now</button>
+          <p className="text-sm font-bold">Example: {formatHotelMoney(match.deal.currency, hotelPricePerRoomNight(match))} / room / night</p>
+          <button className="rounded-lg bg-amber-500 px-4 py-2 font-bold text-blue-950" onClick={() => navigate(hotelMatchUrl(match))}>Book now</button>
         </div>
       </article>)}
     </div>

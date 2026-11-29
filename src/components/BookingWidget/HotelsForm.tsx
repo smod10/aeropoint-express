@@ -3,6 +3,8 @@ import { MapPin, Calendar, Users, Search } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { openDatePicker } from '../../utils/dates';
 import type { HotelSearch } from '../../utils/hotelDealSearch';
+import { hotelNightsBetween, hotelSelectionLimits } from '../../utils/hotelDealSelection';
+import { dayOffset } from '../../data/hotelDeals';
 
 const HotelsForm: React.FC<{ initialSearch?: HotelSearch | null; onSearch?: () => void }> = ({ initialSearch, onSearch }) => {
   const navigate = useNavigate();
@@ -14,13 +16,13 @@ const HotelsForm: React.FC<{ initialSearch?: HotelSearch | null; onSearch?: () =
   const [error, setError] = useState('');
   const checkOutInputRef = useRef<HTMLInputElement>(null);
 
-  const now = new Date();
-  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const today = dayOffset(0);
 
   const updateGuest = (type: 'rooms' | 'adults' | 'children', increment: boolean) => {
     setGuests(prev => {
       const newVal = prev[type] + (increment ? 1 : -1);
       if (newVal < 0) return prev;
+      if (newVal > hotelSelectionLimits[type]) return prev;
       if (type === 'rooms' && newVal < 1) return prev; 
       if (type === 'adults' && newVal < 1) return prev; 
       return { ...prev, [type]: newVal };
@@ -28,8 +30,8 @@ const HotelsForm: React.FC<{ initialSearch?: HotelSearch | null; onSearch?: () =
   };
 
   const handleSearch = () => {
-    if (!checkInDate || checkInDate < today || !checkOutDate || checkOutDate <= checkInDate || guests.adults < guests.rooms || guests.rooms > 8 || guests.adults > 32 || guests.children > 32) {
-      setError('Choose valid dates and at least one adult per room.');
+    if (!checkInDate || checkInDate < today || !checkOutDate || checkOutDate <= checkInDate || hotelNightsBetween(checkInDate, checkOutDate) > hotelSelectionLimits.nights || guests.adults < guests.rooms || guests.rooms > hotelSelectionLimits.rooms || guests.adults > hotelSelectionLimits.adults || guests.children > hotelSelectionLimits.children) {
+      setError('Choose valid dates for up to 30 nights and at least one adult per room, with up to 5 rooms, 10 adults and 6 children.');
       return;
     }
     navigate('/hotels/search', { state: { destination, checkInDate, checkOutDate, ...guests } });
@@ -43,7 +45,7 @@ const HotelsForm: React.FC<{ initialSearch?: HotelSearch | null; onSearch?: () =
           <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
             <MapPin className="h-5 w-5 text-slate-400" />
           </div>
-          <input type="text" value={destination} onChange={event => setDestination(event.target.value)} className="w-full pl-12 pr-4 py-4 md:py-5 bg-white text-slate-800 font-semibold focus:outline-none rounded-xl placeholder-slate-400" placeholder="City, hotel, or destination" />
+          <input aria-label="Destination" type="text" value={destination} onChange={event => setDestination(event.target.value)} className="w-full pl-12 pr-4 py-4 md:py-5 bg-white text-slate-800 font-semibold focus:outline-none rounded-xl placeholder-slate-400" placeholder="City, hotel, or destination" />
           <span className="absolute top-1 left-12 text-[10px] text-slate-400 font-medium uppercase tracking-wider">Destination</span>
         </div>
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
@@ -58,7 +60,7 @@ const HotelsForm: React.FC<{ initialSearch?: HotelSearch | null; onSearch?: () =
             </div>
             {checkInDate && <span className="absolute top-1 left-12 text-[10px] text-slate-400 font-medium uppercase tracking-wider">Check-in</span>}
             <input 
-              type="date" min={today} value={checkInDate} onChange={(e) => {
+              aria-label="Check-in" type="date" min={today} value={checkInDate} onChange={(e) => {
                 setCheckInDate(e.target.value);
                 if (checkOutDate && checkOutDate < e.target.value) setCheckOutDate('');
                 if (e.target.value) openDatePicker(checkOutInputRef.current);
@@ -75,7 +77,7 @@ const HotelsForm: React.FC<{ initialSearch?: HotelSearch | null; onSearch?: () =
             </div>
             {checkOutDate && <span className="absolute top-1 left-12 text-[10px] text-slate-400 font-medium uppercase tracking-wider">Check-out</span>}
             <input 
-              type="date" ref={checkOutInputRef} min={checkInDate || today} value={checkOutDate} onChange={(e) => setCheckOutDate(e.target.value)}
+              aria-label="Check-out" type="date" ref={checkOutInputRef} min={checkInDate || today} value={checkOutDate} onChange={(e) => setCheckOutDate(e.target.value)}
               className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:cursor-pointer" 
             />
           </div>

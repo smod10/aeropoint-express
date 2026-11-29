@@ -138,6 +138,10 @@ test('checkout restores selections and rejects stale or duplicate bookings', asy
     assert.equal(await page.getByRole('link', { name: 'Change' }).count(), 1);
 
     await prepare();
+    const request = '<img src=x onerror=alert(1)> Quiet room, please.';
+    await page.getByLabel('Special requests (optional)').fill(request);
+    assert.equal(await page.getByLabel('Special requests (optional)').getAttribute('maxlength'), '500');
+    assert.ok(!page.url().includes('Quiet'));
     const doubleSubmit = await page.evaluate(async () => {
       const { findHotelDemoBooking } = await import('/src/data/hotelDealBookings.ts');
       const originalNow = Date.now;
@@ -153,10 +157,11 @@ test('checkout restores selections and rejects stale or duplicate bookings', asy
       Math.random = originalRandom;
       const first = `HD-${timestamp}-${(0.1).toString(36).slice(2, 6)}`;
       const second = `HD-${timestamp}-${(0.2).toString(36).slice(2, 6)}`;
-      return { calls, first, firstExists: !!findHotelDemoBooking(first), secondExists: !!findHotelDemoBooking(second) };
+      return { calls, first, firstExists: !!findHotelDemoBooking(first), secondExists: !!findHotelDemoBooking(second), specialRequests: findHotelDemoBooking(first)?.specialRequests };
     });
     assert.equal(doubleSubmit.firstExists, true);
     assert.equal(doubleSubmit.secondExists, false);
+    assert.equal(doubleSubmit.specialRequests, request);
     await page.getByRole('heading', { name: 'Pending confirmation' }).waitFor();
     await page.getByText(`Booking reference: ${doubleSubmit.first}`).waitFor();
     await page.getByText('Status: Pending confirmation').waitFor();

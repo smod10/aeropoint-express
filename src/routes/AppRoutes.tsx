@@ -22,8 +22,7 @@ import BlogPost from '../pages/BlogPost';
 import FlightSearchResults from '../pages/FlightSearchResults';
 import FlightCheckout from '../pages/FlightCheckout';
 import HotelSearchResults from '../pages/HotelSearchResults';
-import HotelDetails from '../pages/HotelDetails';
-import HotelCheckout from '../pages/HotelCheckout';
+import LegacyHotelRedirect from '../pages/LegacyHotelRedirect';
 import HotelDealDetails from '../pages/HotelDealDetails';
 import HotelDealCheckout from '../pages/HotelDealCheckout';
 import HotelDealConfirmation from '../pages/HotelDealConfirmation';
@@ -51,8 +50,10 @@ const AppRoutes: React.FC = () => {
 
           <Route path="/hotels" element={<Hotels />} />
           <Route path="/hotels/search" element={<HotelSearchResults />} />
-          <Route path="/hotels/details" element={<HotelDetails />} />
-          <Route path="/hotels/checkout" element={<HotelCheckout />} />
+          <Route path="/hotels/details" element={<LegacyHotelRedirect />} />
+          <Route path="/hotels/details/:id" element={<LegacyHotelRedirect />} />
+          <Route path="/hotels/checkout" element={<LegacyHotelRedirect />} />
+          <Route path="/hotels/checkout/:id" element={<LegacyHotelRedirect />} />
           <Route path="/hotels/deals/:id" element={<HotelDealDetails />} />
           <Route path="/hotels/deals/:id/checkout" element={<HotelDealCheckout />} />
           <Route path="/hotels/deal-confirmation/:id" element={<HotelDealConfirmation />} />

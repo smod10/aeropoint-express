@@ -1,5 +1,6 @@
 import type { HotelDeal, MealPlan } from '../services/hotelDealsService';
 import { quoteHotelStay } from './hotelStayPricing';
+import { hotelSelectionLimits, selectionParams } from './hotelDealSelection';
 
 export type HotelSearch = { destination: string; checkInDate: string; checkOutDate: string; rooms: number; adults: number; children: number };
 type RoomQuote = { adults: number; children: number; nightly: { date: string; amount: number; free: boolean }[]; total: number };
@@ -47,4 +48,37 @@ export function matchHotelDeal(deal: HotelDeal, search: HotelSearch, today: stri
 
 export function formatHotelMoney(currency: string, value: number): string {
   return new Intl.NumberFormat('en-NG', { style: 'currency', currency, maximumFractionDigits: 2 }).format(value);
+}
+
+export function hotelPricePerRoomNight(match: HotelDealMatch): number {
+  return match.total / (match.nights * match.search.rooms);
+}
+
+export function hotelMatchUrl(match: HotelDealMatch): string {
+  const { checkInDate, checkOutDate, adults, children, rooms } = match.search;
+  const params = selectionParams({ checkIn: checkInDate, checkOut: checkOutDate, adults, children, rooms, roomType: match.roomTypeId, mealPlan: match.mealPlan });
+  return `/hotels/deals/${encodeURIComponent(match.deal.id)}?${params}`;
+}
+
+export function suggestedHotelStay(deal: HotelDeal, today: string, dateOffset: (days: number) => string): HotelDealMatch | undefined {
+  if (deal.status !== 'Active' || today < deal.salesStartDate || today > deal.salesEndDate) return undefined;
+  const nights = Math.max(deal.stayRules.minimumNights ?? 1, deal.stayNights ?? 1);
+  if (nights > hotelSelectionLimits.nights) return undefined;
+  for (let offset = 0; offset <= 365; offset++) {
+    for (const adults of [2, 1]) {
+      const search = { destination: deal.hotel.location, checkInDate: dateOffset(offset), checkOutDate: dateOffset(offset + nights), rooms: 1, adults, children: 0 };
+      const match = matchHotelDeal(deal, search, today)[0];
+      if (match) return match;
+    }
+  }
+  return undefined;
+}
+
+export type HotelSort = 'price-low' | 'price-high' | 'name';
+export function filterHotelMatches(matches: HotelDealMatch[], amenities: string[], min: number | undefined, max: number | undefined, sort: HotelSort): HotelDealMatch[] {
+  return matches.filter(match => amenities.every(amenity => match.deal.hotel.amenities.includes(amenity)) &&
+    (min === undefined || hotelPricePerRoomNight(match) >= min) &&
+    (max === undefined || hotelPricePerRoomNight(match) <= max))
+    .sort((a, b) => sort === 'name' ? a.deal.hotel.name.localeCompare(b.deal.hotel.name) :
+      (hotelPricePerRoomNight(a) - hotelPricePerRoomNight(b)) * (sort === 'price-low' ? 1 : -1));
 }

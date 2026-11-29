@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sampleHotelDeals } from '../src/data/hotelDeals.ts';
-import { matchHotelDeal } from '../src/utils/hotelDealSearch.ts';
+import { filterHotelMatches, hotelMatchUrl, hotelPricePerRoomNight, matchHotelDeal, suggestedHotelStay } from '../src/utils/hotelDealSearch.ts';
+import { hotelSelectionOptions, parseHotelSelectionParams } from '../src/utils/hotelDealSelection.ts';
 
 function fixture() {
   const deal = structuredClone(sampleHotelDeals[0]);
@@ -52,4 +53,37 @@ test('checks every night for blackout and room-specific inventory overrides', ()
   const matches = matchHotelDeal(deal, search, today);
   assert.ok(matches.length > 0);
   assert.ok(matches.every(match => match.roomTypeId === 'family'));
+});
+
+test('active sales windows, real nightly totals, amenities and sort determine results', () => {
+  const first = fixture();
+  const second = structuredClone(first);
+  second.id = 'second';
+  second.hotel.name = 'A hotel';
+  second.hotel.amenities = ['Pool'];
+  second.schedule.defaultRates.forEach(rate => { rate.price *= 2; });
+  const matches = [first, second].map(deal => matchHotelDeal(deal, search, today)[0]);
+  const [cheap, expensive] = matches.map(hotelPricePerRoomNight);
+  assert.ok(expensive > cheap);
+  assert.deepEqual(filterHotelMatches(matches, [], cheap, cheap, 'price-low').map(item => item.deal.id), [first.id]);
+  assert.deepEqual(filterHotelMatches(matches, ['Pool'], undefined, undefined, 'price-low').map(item => item.deal.id), ['second']);
+  assert.deepEqual(filterHotelMatches(matches, [], undefined, undefined, 'price-high').map(item => item.deal.id), ['second', first.id]);
+  assert.deepEqual(filterHotelMatches(matches, [], undefined, undefined, 'name').map(item => item.deal.id), ['second', first.id]);
+  first.status = 'Paused';
+  assert.equal(matchHotelDeal(first, search, today).length, 0);
+  first.status = 'Draft';
+  assert.equal(matchHotelDeal(first, search, today).length, 0);
+  first.status = 'Active';
+  first.salesEndDate = '2029-12-31';
+  assert.equal(matchHotelDeal(first, search, today).length, 0);
+  assert.equal(suggestedHotelStay(first, today, () => { throw new Error('ineligible deal was searched'); }), undefined);
+});
+
+test('a result link preserves the exact quoted selection and price', () => {
+  const deal = fixture();
+  const match = matchHotelDeal(deal, search, today)[0];
+  const selection = parseHotelSelectionParams(new URL(hotelMatchUrl(match), 'https://example.test').searchParams);
+  assert.ok(selection);
+  const option = hotelSelectionOptions(deal, selection, today).find(item => item.room.id === match.roomTypeId && item.mealPlan === match.mealPlan);
+  assert.equal(option.result.total, match.total);
 });

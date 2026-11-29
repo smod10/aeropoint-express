@@ -1,5 +1,5 @@
 import React from 'react';
-import { MapPin, Star, Wifi, Coffee, ChevronRight, Check, CheckCircle2 } from 'lucide-react';
+import { MapPin, Wifi, Coffee, ChevronRight, Check, CheckCircle2 } from 'lucide-react';
 import { imageFallbacks } from '../../utils/imageFallbacks';
 
 interface HotelCardProps {
@@ -7,9 +7,6 @@ interface HotelCardProps {
   name: string;
   location: string;
   distance?: string;
-  rating?: number;
-  reviews?: number;
-  stars: number;
   pricePerNight: string;
   totalPrice: string;
   image: string;
@@ -22,11 +19,11 @@ interface HotelCardProps {
 }
 
 const HotelCard: React.FC<HotelCardProps> = ({ 
-  name, location, distance, rating, reviews, stars, 
+  name, location, distance,
   pricePerNight, totalPrice, image, amenities, isTopPick, specialOffer, cancellationText, stayLabel, onBookNow
 }) => {
   return (
-    <div onClick={onBookNow} className={`bg-white border rounded-xl shadow-sm hover:shadow-md transition-shadow mb-5 overflow-hidden flex flex-col md:flex-row cursor-pointer ${isTopPick ? 'border-amber-400' : 'border-slate-200'}`}>
+    <article className={`bg-white border rounded-xl shadow-sm hover:shadow-md transition-shadow mb-5 overflow-hidden flex flex-col md:flex-row ${isTopPick ? 'border-amber-400' : 'border-slate-200'}`}>
       
       {/* Image Section */}
       <div className="w-full md:w-1/3 lg:w-1/4 h-56 md:h-auto relative shrink-0">
@@ -51,18 +48,9 @@ const HotelCard: React.FC<HotelCardProps> = ({
         <div>
           <div className="flex justify-between items-start mb-2">
             <div>
-              <div className="flex items-center space-x-1 mb-1">
-                {Array.from({ length: stars }).map((_, i) => (
-                  <Star key={i} className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
-                ))}
-              </div>
               <h3 className="text-lg md:text-xl font-bold text-slate-800 leading-tight">{name}</h3>
             </div>
             
-            {rating !== undefined && <div className="flex items-center bg-blue-900 text-white px-2 py-1 rounded-lg shadow-sm shrink-0">
-              <span className="font-bold text-sm mr-1">{rating.toFixed(1)}</span>
-              <span className="text-[10px] font-medium opacity-80 uppercase tracking-wider">({reviews})</span>
-            </div>}
           </div>
 
           <div className="flex items-center text-sm text-blue-600 font-medium mb-4">
@@ -92,10 +80,11 @@ const HotelCard: React.FC<HotelCardProps> = ({
             <div className="text-left md:text-right">
               <span className="text-[10px] md:text-xs text-slate-400 uppercase tracking-wider block mb-0.5">{stayLabel || 'Price for 5 nights'}</span>
               <span className="text-2xl font-black text-blue-950 block leading-none mb-1">{totalPrice}</span>
-              <span className="text-xs text-slate-500 font-medium">{specialOffer ? 'From ' : ''}{pricePerNight} / night</span>
+              <span className="text-xs text-slate-500 font-medium">{pricePerNight} / room / night average</span>
             </div>
             <button 
               type="button"
+              onClick={onBookNow}
               className="md:mt-3 bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold py-2.5 px-6 rounded-xl transition-colors shadow-sm flex items-center shrink-0"
             >
               Book Now <ChevronRight className="w-4 h-4 ml-1" />
@@ -103,7 +92,7 @@ const HotelCard: React.FC<HotelCardProps> = ({
           </div>
         </div>
       </div>
-    </div>
+    </article>
   );
 };
 
