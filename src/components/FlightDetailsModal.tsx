@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { X, Plane, ChevronDown, ChevronRight, CheckCircle2, BaggageClaim, Info } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import type { DealSegment } from '../types/airlineDeal';
@@ -6,6 +6,7 @@ import type { DealSegment } from '../types/airlineDeal';
 interface FlightDetailsModalProps {
   isOpen: boolean;
   onClose: () => void;
+  returnFocusRef?: React.RefObject<HTMLElement | null>;
   flight?: {
     airline?: string;
     flightNumber?: string;
@@ -54,11 +55,39 @@ function segmentBaggageText(segment: DealSegment): string[] {
   return structured.length ? structured : segment.baggage.trim() ? [segment.baggage.trim()] : [];
 }
 
-const FlightDetailsModal: React.FC<FlightDetailsModalProps> = ({ isOpen, onClose, flight }) => {
+const FlightDetailsModal: React.FC<FlightDetailsModalProps> = ({ isOpen, onClose, returnFocusRef, flight }) => {
   const navigate = useNavigate();
   const [fareAccordionOpen, setFareAccordionOpen] = useState(false);
   const [flightClassIndex, setFlightClassIndex] = useState(0);
-  
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef(onClose);
+  useEffect(() => { closeRef.current = onClose; }, [onClose]);
+  useEffect(() => {
+    if (!isOpen) return;
+    const previous = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : returnFocusRef?.current;
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    dialog.querySelector<HTMLElement>('button')?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeRef.current();
+      } else if (event.key === 'Tab') {
+        const focusable = [...dialog.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')];
+        if (!focusable.length) { event.preventDefault(); return; }
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) { event.preventDefault(); last.focus(); }
+        else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) { event.preventDefault(); first.focus(); }
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      if (previous?.isConnected) previous.focus();
+    };
+  }, [isOpen, returnFocusRef]);
+
   if (!isOpen) return null;
 
   const flightClasses = flight?.dealId ? [
@@ -156,19 +185,19 @@ const FlightDetailsModal: React.FC<FlightDetailsModalProps> = ({ isOpen, onClose
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
-      <div className="bg-white rounded-3xl shadow-2xl w-full max-w-3xl my-8 relative overflow-hidden animate-fade-in flex flex-col max-h-[90vh]">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="flight-details-title" className="bg-white rounded-3xl shadow-2xl w-full max-w-3xl my-8 relative overflow-hidden animate-fade-in flex flex-col max-h-[90vh]">
         
         {/* Header */}
         <div className="bg-blue-950 p-6 flex justify-between items-center text-white shrink-0 shadow-md relative z-20">
           <div>
-            <h2 className="text-xl font-extrabold flex items-center tracking-tight">
+            <h2 id="flight-details-title" className="text-xl font-extrabold flex items-center tracking-tight">
               <Plane className="w-5 h-5 mr-2 text-amber-500" /> Flight Itinerary & Details
             </h2>
             {(flight?.from || flight?.to || tripType) && <p className="text-blue-200 text-sm mt-1.5 font-medium">
               {[flight?.from, flight?.to].filter(Boolean).join(' to ')}{flight?.from && flight?.to && tripType ? <span className="mx-1.5 text-blue-400">•</span> : null}{tripType ?? ''}
             </p>}
           </div>
-          <button onClick={onClose} className="p-2.5 bg-white/10 hover:bg-white/20 rounded-full transition-colors">
+          <button type="button" aria-label="Close flight details" onClick={onClose} className="p-2.5 bg-white/10 hover:bg-white/20 rounded-full transition-colors">
             <X className="w-5 h-5" />
           </button>
         </div>

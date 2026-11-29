@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { Filter, ArrowRightLeft, Search, CheckCircle2, ChevronDown, X, Calendar, Phone, MessageCircle, Mail, Headset } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import FlightCard from '../components/flights/FlightCard';
@@ -8,10 +8,15 @@ import { contactInfo } from '../data/contactInfo';
 import { sampleAirlineDeals } from '../data/airlineDeals';
 import { lagosToday } from '../seeds/dealSeeds';
 import { adaptDealsToSearchResults } from '../utils/dealFlightAdapter';
+import { defaultFlightPriceLimit, isFlightDepartureBookable } from '../utils/flightDealOffers';
 
 function codeFromLocation(value: unknown, fallback: string): string {
   if (typeof value !== 'string') return fallback;
   return value.match(/\(([A-Z]{3})\)/)?.[1] ?? fallback;
+}
+
+function airportLabel(airport: { city: string; code: string }): string {
+  return airport.city === airport.code ? airport.code : `${airport.city} (${airport.code})`;
 }
 
 function priceValue(price: string): number {
@@ -28,9 +33,29 @@ function durationValue(duration: string): number {
 const FlightSearchResults: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const searchContext = (location.state as any) ?? {};
+  const params = new URLSearchParams(location.search);
+  const from = params.get('from') ?? '';
+  const to = params.get('to') ?? '';
+  const depart = params.get('depart') ?? '';
+  const returnDate = params.get('return') ?? '';
+  const adults = params.get('adults') ?? '';
+  const children = params.get('children') ?? '0';
+  const infants = params.get('infants') ?? '0';
+  const validDate = (date: string) => /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(`${date}T00:00:00Z`)) && new Date(`${date}T00:00:00Z`).toISOString().slice(0, 10) === date;
+  const count = (value: string, min: number, max: number) => /^\d+$/.test(value) && Number(value) >= min && Number(value) <= max;
+  const queryValid = ['from', 'to', 'depart', 'adults', 'deal', 'return', 'children', 'infants'].every(key => params.getAll(key).length <= 1) &&
+    /^[A-Z]{3}$/.test(from) && /^[A-Z]{3}$/.test(to) && validDate(depart) && (!returnDate || validDate(returnDate) && returnDate >= depart) &&
+    count(adults, 1, 10) && count(children, 0, 10) && count(infants, 0, Number(adults));
+  const queryContext = queryValid ? {
+    tripType: returnDate ? 'Return' : 'One-way', fromLocation: `(${from})`, toLocation: `(${to})`,
+    departDate: depart, returnDate, passengers: { adults: Number(adults), children: Number(children), infants: Number(infants) },
+  } : undefined;
+  const searchContext = queryContext ?? (location.state as any) ?? {};
+  const requestedDeal = params.get('deal');
+  const hasRequestedDeal = params.has('deal');
+  const resultsHeading = useRef<HTMLHeadingElement>(null);
 
-  const [priceRange, setPriceRange] = useState(2500000);
+  const [priceRange, setPriceRange] = useState(defaultFlightPriceLimit);
   const [activeTab, setActiveTab] = useState('cheapest');
   const [selectedStops, setSelectedStops] = useState<string[]>([]);
   const [selectedAirlines, setSelectedAirlines] = useState<string[]>([]);
@@ -47,6 +72,8 @@ const FlightSearchResults: React.FC = () => {
   // Added state for swapping airports on the interactive header
   const [origin, setOrigin] = useState({ city: 'Lagos', code: 'LOS', name: 'Murtala Muhammed International' });
   const [destination, setDestination] = useState({ city: 'London', code: 'LHR', name: 'Heathrow Airport' });
+  const displayedOrigin = queryContext ? { city: from, code: from, name: from } : origin;
+  const displayedDestination = queryContext ? { city: to, code: to, name: to } : destination;
 
   // State to manage open/closed status of each filter accordion
   // All closed by default except the first one (stops)
@@ -60,6 +87,13 @@ const FlightSearchResults: React.FC = () => {
   });
 
   const handleSwap = () => {
+    if (queryContext) {
+      params.set('from', to);
+      params.set('to', from);
+      params.delete('deal');
+      navigate({ pathname: location.pathname, search: `?${params}` });
+      return;
+    }
     setOrigin(destination);
     setDestination(origin);
   };
@@ -69,13 +103,13 @@ const FlightSearchResults: React.FC = () => {
   };
 
   const inferredDomestic =
-    searchContext.isDomestic ?? (['LOS', 'ABV', 'KAN', 'PHC', 'ENU'].includes(origin.code) && ['LOS', 'ABV', 'KAN', 'PHC', 'ENU'].includes(destination.code));
+    searchContext.isDomestic ?? (['LOS', 'ABV', 'KAN', 'PHC', 'ENU'].includes(displayedOrigin.code) && ['LOS', 'ABV', 'KAN', 'PHC', 'ENU'].includes(displayedDestination.code));
 
   const bookingContext = {
     tripType,
     isDomestic: inferredDomestic,
-    from: `${origin.city} (${origin.code})`,
-    to: `${destination.city} (${destination.code})`,
+    from: airportLabel(displayedOrigin),
+    to: airportLabel(displayedDestination),
     departDate: searchContext.departDate || '2026-11-24',
     returnDate: tripType === 'Return' ? (searchContext.returnDate || '2026-12-01') : '',
     travelClass: searchContext.travelClass || 'Economy',
@@ -89,8 +123,8 @@ const FlightSearchResults: React.FC = () => {
     { id: 4, airline: "Lufthansa", flightNumber: "LH 567", departureTime: "23:05", arrivalTime: "10:15", departureAirport: "LOS", arrivalAirport: "LHR", duration: "11h 10m", stops: 1, price: "₦1,100,000", layovers: [{ airport: 'FRA', country: 'Germany', duration: '2h 45m' }] },
   ];
 
-  const searchOriginCode = codeFromLocation(searchContext.fromLocation, origin.code);
-  const searchDestinationCode = codeFromLocation(searchContext.toLocation, destination.code);
+  const searchOriginCode = codeFromLocation(searchContext.fromLocation, displayedOrigin.code);
+  const searchDestinationCode = codeFromLocation(searchContext.toLocation, displayedDestination.code);
   const departureDate = bookingContext.departDate;
   const dealResults = adaptDealsToSearchResults(sampleAirlineDeals, {
     origin: searchOriginCode,
@@ -101,8 +135,44 @@ const FlightSearchResults: React.FC = () => {
     passengerCount: bookingContext.passengers.adults + bookingContext.passengers.children + bookingContext.passengers.infants,
     today: lagosToday(),
   });
+  const selectedDeal = queryValid && requestedDeal ? dealResults.find(result => result.dealId === requestedDeal) : undefined;
+  const selectedDealRecord = selectedDeal && sampleAirlineDeals.find(deal => deal.id === selectedDeal.dealId);
+  const urlDeal = selectedDeal && selectedDealRecord && isFlightDepartureBookable(selectedDealRecord, departureDate, new Date()) ? selectedDeal : undefined;
+  const urlDealId = urlDeal?.dealId;
+  const makeDealFlight = (deal: typeof dealResults[number]) => ({
+    ...deal.result, ...bookingContext, dealId: deal.dealId, dealTitle: deal.dealTitle,
+    dealDepartureDate: deal.departureDate, dealReturnDate: deal.returnDate, dealAdultPrice: deal.adultPrice,
+    dealAdultBaseFare: deal.adultBaseFare, dealAdultTaxes: deal.adultTaxes,
+    dealCabin: sampleAirlineDeals.find(item => item.id === deal.dealId)?.cabin,
+    dealOutboundSegments: deal.outboundSegments, dealReturnSegments: deal.returnSegments,
+    refundConditions: deal.refundConditions, fareConditions: deal.fareConditions,
+  });
+  useLayoutEffect(() => {
+    if (!urlDealId || (location.state as { dealHistory?: boolean } | null)?.dealHistory) return;
+    const base = new URLSearchParams(location.search);
+    base.delete('deal');
+    navigate({ pathname: location.pathname, search: `?${base}` }, { replace: true });
+    navigate({ pathname: location.pathname, search: location.search }, { state: { dealHistory: true } });
+  }, [urlDealId, location.pathname, location.search, location.state, navigate]);
+  const closeModal = () => {
+    if (hasRequestedDeal) {
+      const next = new URLSearchParams(location.search);
+      next.delete('deal');
+      navigate({ pathname: location.pathname, search: `?${next}` }, { replace: true });
+    } else setSelectedFlight(null);
+  };
+  const openDeal = (deal: typeof dealResults[number]) => {
+    const next = new URLSearchParams({
+      from: searchOriginCode, to: searchDestinationCode, depart: departureDate,
+      adults: String(bookingContext.passengers.adults), children: String(bookingContext.passengers.children),
+      infants: String(bookingContext.passengers.infants), deal: deal.dealId,
+    });
+    if (deal.returnDate) next.set('return', deal.returnDate);
+    navigate({ pathname: location.pathname, search: `?${next}` }, { state: { dealHistory: true } });
+  };
   const allResultEntries = [
-    ...mockFlights.map(flight => ({ flight, deal: undefined as (typeof dealResults)[number] | undefined })),
+    ...mockFlights.filter(flight => !queryContext || (flight.departureAirport === from && flight.arrivalAirport === to))
+      .map(flight => ({ flight, deal: undefined as (typeof dealResults)[number] | undefined })),
     ...dealResults.map(deal => ({ flight: deal.result, deal })),
   ];
   const inTimePeriod = (value: string, period: string) => {
@@ -150,24 +220,24 @@ const FlightSearchResults: React.FC = () => {
           {/* Desktop Header */}
           <div className="hidden md:flex items-center space-x-6">
             <div className="text-left cursor-pointer hover:text-amber-500 transition-colors max-w-[220px]" onClick={() => setShowDesktopModifyForm(!showDesktopModifyForm)}>
-              <div className="text-2xl font-black tracking-tight truncate" title={`${origin.city} (${origin.code})`}>{origin.city} ({origin.code})</div>
-              <div className="text-xs text-blue-200 truncate" title={origin.name}>{origin.name}</div>
+              <div className="text-2xl font-black tracking-tight truncate" title={airportLabel(displayedOrigin)}>{airportLabel(displayedOrigin)}</div>
+              <div className="text-xs text-blue-200 truncate" title={displayedOrigin.name}>{displayedOrigin.name}</div>
             </div>
             <button onClick={handleSwap} className="bg-white/10 p-2 rounded-full hover:bg-white/20 transition-colors shrink-0">
               <ArrowRightLeft className="w-5 h-5 text-amber-500" />
             </button>
             <div className="text-left cursor-pointer hover:text-amber-500 transition-colors max-w-[220px]" onClick={() => setShowDesktopModifyForm(!showDesktopModifyForm)}>
-              <div className="text-2xl font-black tracking-tight truncate" title={`${destination.city} (${destination.code})`}>{destination.city} ({destination.code})</div>
-              <div className="text-xs text-blue-200 truncate" title={destination.name}>{destination.name}</div>
+              <div className="text-2xl font-black tracking-tight truncate" title={airportLabel(displayedDestination)}>{airportLabel(displayedDestination)}</div>
+              <div className="text-xs text-blue-200 truncate" title={displayedDestination.name}>{displayedDestination.name}</div>
             </div>
           </div>
           
           <div className="hidden md:flex flex-row items-center space-x-6 text-blue-100 text-sm font-medium">
             <button onClick={() => setShowDesktopModifyForm(!showDesktopModifyForm)} className="flex items-center bg-white/5 px-4 py-2 rounded-lg border border-white/10 hover:bg-white/10 transition-colors">
-              <span className="text-white font-bold mr-2">Dates:</span> 28 Jun - 15 Jul 2026
+              <span className="text-white font-bold mr-2">Dates:</span> {queryContext ? [depart, returnDate].filter(Boolean).join(' - ') : '28 Jun - 15 Jul 2026'}
             </button>
             <button onClick={() => setShowDesktopModifyForm(!showDesktopModifyForm)} className="flex items-center bg-white/5 px-4 py-2 rounded-lg border border-white/10 hover:bg-white/10 transition-colors">
-              <span className="text-white font-bold mr-2">Pax:</span> 1 Adult, Economy
+              <span className="text-white font-bold mr-2">Pax:</span> {queryContext ? `${Number(adults) + Number(children) + Number(infants)} passengers, Economy` : '1 Adult, Economy'}
             </button>
           </div>
           
@@ -179,24 +249,24 @@ const FlightSearchResults: React.FC = () => {
           <div className="flex flex-col md:hidden gap-3 w-full items-center">
             {/* Line 1: Airports & Swap */}
             <div className="flex items-center justify-center text-white px-1 w-full gap-2">
-              <button onClick={() => setShowMobileSearchModal(true)} className="font-bold text-lg tracking-wide hover:text-amber-500 transition-colors truncate flex-1 text-right" title={`${origin.city} (${origin.code})`}>
-                {origin.city} ({origin.code})
+              <button onClick={() => setShowMobileSearchModal(true)} className="font-bold text-lg tracking-wide hover:text-amber-500 transition-colors truncate flex-1 text-right" title={airportLabel(displayedOrigin)}>
+                {airportLabel(displayedOrigin)}
               </button>
               <button onClick={handleSwap} className="p-2 shrink-0 bg-white/10 rounded-full hover:bg-white/20 transition-colors shadow-sm">
                 <ArrowRightLeft className="w-4 h-4 text-amber-500" />
               </button>
-              <button onClick={() => setShowMobileSearchModal(true)} className="font-bold text-lg tracking-wide hover:text-amber-500 transition-colors truncate flex-1 text-left" title={`${destination.city} (${destination.code})`}>
-                {destination.city} ({destination.code})
+              <button onClick={() => setShowMobileSearchModal(true)} className="font-bold text-lg tracking-wide hover:text-amber-500 transition-colors truncate flex-1 text-left" title={airportLabel(displayedDestination)}>
+                {airportLabel(displayedDestination)}
               </button>
             </div>
             
             {/* Line 2: Dates, Pax, Button */}
             <div className="flex flex-row items-center justify-center gap-2 w-full max-w-sm">
               <button onClick={() => setShowMobileSearchModal(true)} className="flex-1 bg-white/10 px-3 py-2.5 rounded-lg border border-white/20 text-xs text-white text-center font-bold truncate transition-colors hover:bg-white/20">
-                28 Jun - 15 Jul
+                {queryContext ? [depart, returnDate].filter(Boolean).join(' - ') : '28 Jun - 15 Jul'}
               </button>
               <button onClick={() => setShowMobileSearchModal(true)} className="flex-1 bg-white/10 px-3 py-2.5 rounded-lg border border-white/20 text-xs text-white text-center font-bold truncate transition-colors hover:bg-white/20">
-                1 Pax, Eco
+                {queryContext ? `${Number(adults) + Number(children) + Number(infants)} Pax, Eco` : '1 Pax, Eco'}
               </button>
               <button onClick={() => setShowMobileSearchModal(true)} className="bg-amber-500 hover:bg-amber-400 text-blue-950 p-2.5 rounded-lg shrink-0 flex items-center justify-center shadow-lg transition-colors">
                 <Search className="w-4 h-4" />
@@ -283,7 +353,7 @@ const FlightSearchResults: React.FC = () => {
                 <div className="flex items-center gap-4">
                   <button 
                     className="text-xs md:text-sm text-blue-600 font-bold hover:underline"
-                    onClick={(e) => { e.stopPropagation(); setPriceRange(2500000); setSelectedStops([]); setSelectedAirlines([]); setSelectedDeparturePeriods([]); setSelectedArrivalPeriods([]); }}
+                    onClick={(e) => { e.stopPropagation(); setPriceRange(defaultFlightPriceLimit); setSelectedStops([]); setSelectedAirlines([]); setSelectedDeparturePeriods([]); setSelectedArrivalPeriods([]); }}
                   >
                     Reset
                   </button>
@@ -543,21 +613,26 @@ const FlightSearchResults: React.FC = () => {
           </div>
 
           <div className="flex justify-between items-center mb-4 pb-4 px-2">
-            <h2 className="text-lg font-bold text-slate-700">Showing {resultEntries.length} results</h2>
+            <h2 ref={resultsHeading} tabIndex={-1} className="text-lg font-bold text-slate-700">Showing {resultEntries.length} results</h2>
           </div>
 
+          {hasRequestedDeal && !urlDeal && <p role="status" className="mb-4 text-slate-700">This offer is no longer available.</p>}
           <div className="space-y-5">
             {resultEntries.map(({ flight, deal }) => (
-              <FlightCard key={flight.id} {...flight} specialOfferLabel={deal ? 'Special offer' : undefined} refundConditions={deal?.refundConditions} fareConditions={deal?.fareConditions} onBookNow={() => setSelectedFlight({ ...flight, ...bookingContext, ...(deal ? { dealId: deal.dealId, dealTitle: deal.dealTitle, dealDepartureDate: deal.departureDate, dealReturnDate: deal.returnDate, dealAdultPrice: deal.adultPrice, dealAdultBaseFare: deal.adultBaseFare, dealAdultTaxes: deal.adultTaxes, dealCabin: sampleAirlineDeals.find(item => item.id === deal.dealId)?.cabin, dealOutboundSegments: deal.outboundSegments, dealReturnSegments: deal.returnSegments, refundConditions: deal.refundConditions, fareConditions: deal.fareConditions } : {}) })} />
+              <div key={deal?.dealId ?? flight.id} data-deal-id={deal?.dealId}>
+                <FlightCard {...flight} specialOfferLabel={deal ? 'Special offer' : undefined} refundConditions={deal?.refundConditions} fareConditions={deal?.fareConditions} onBookNow={() => deal ? openDeal(deal) : setSelectedFlight({ ...flight, ...bookingContext })} />
+              </div>
             ))}
           </div>
         </main>
       </div>
 
       <FlightDetailsModal 
-        isOpen={!!selectedFlight} 
-        onClose={() => setSelectedFlight(null)} 
-        flight={selectedFlight} 
+        key={urlDeal?.dealId ?? selectedFlight?.flightNumber ?? 'closed'}
+        isOpen={!!urlDeal || !!selectedFlight}
+        onClose={closeModal}
+        returnFocusRef={resultsHeading}
+        flight={urlDeal ? makeDealFlight(urlDeal) : selectedFlight}
       />
     </div>
   );
