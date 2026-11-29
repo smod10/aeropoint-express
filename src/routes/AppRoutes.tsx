@@ -29,6 +29,8 @@ import HotelDealConfirmation from '../pages/HotelDealConfirmation';
 import PackageDetails from '../pages/PackageDetails';
 import PackageCheckout from '../pages/PackageCheckout';
 import PackageDealDetails from '../pages/PackageDealDetails';
+import PackageDealCheckout from '../pages/PackageDealCheckout';
+import PackageDealConfirmation from '../pages/PackageDealConfirmation';
 import AdminTours from '../pages/AdminTours';
 import Auth from '../pages/Auth';
 import EmailVerification from '../pages/EmailVerification.tsx';
@@ -63,6 +65,8 @@ const AppRoutes: React.FC = () => {
           <Route path="/packages/details/:slug" element={<PackageDetails />} />
           <Route path="/packages/checkout" element={<PackageCheckout />} />
           <Route path="/packages/deals/:id" element={<PackageDealDetails />} />
+          <Route path="/packages/deals/:id/checkout" element={<PackageDealCheckout />} />
+          <Route path="/packages/deal-confirmation/:id" element={<PackageDealConfirmation />} />
           <Route path="/admin/tours" element={<AdminTours />} />
 
           <Route path="/visas" element={<Visas />} />

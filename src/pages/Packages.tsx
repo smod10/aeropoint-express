@@ -1,13 +1,18 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { MapPin, Star, Calendar, Filter, ChevronDown, Headset, Phone, MessageCircle, Mail } from 'lucide-react';
 import PackagesForm from '../components/BookingWidget/PackagesForm';
 import { imageFallbacks } from '../utils/imageFallbacks';
 import { contactInfo } from '../data/contactInfo';
 import { getTourPackages } from '../data/packages';
+import { samplePackageDeals } from '../data/packageDeals';
+import { lagosToday } from '../seeds/dealSeeds';
+import { packageSelectionParams } from '../utils/packageDealSelection';
+import { readPackageSearch, searchPackageDeals } from '../utils/packageDealSearch';
 
 const Packages: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
   const [priceRange, setPriceRange] = useState(5000000);
 
@@ -23,6 +28,8 @@ const Packages: React.FC = () => {
   };
 
   const holidayPackages = getTourPackages();
+  const search = readPackageSearch(new URLSearchParams(location.search));
+  const deals = search ? searchPackageDeals(samplePackageDeals, search, lagosToday()) : [];
 
   return (
     <div className="bg-slate-50 min-h-screen pb-20">
@@ -188,6 +195,22 @@ const Packages: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {deals.map(({ deal, selection, price, earlyBird }) => {
+              const href = `/packages/deals/${encodeURIComponent(deal.id)}?${packageSelectionParams(deal, selection)}`;
+              return <div key={deal.id} className="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-200 group flex flex-col h-full transform transition duration-300 hover:-translate-y-1 hover:shadow-xl">
+                <div className="relative h-56 overflow-hidden shrink-0">
+                  <img src={deal.photos.find(photo => photo.id === deal.coverPhotoId)?.src || '/images/deal-placeholder.svg'} alt="" className="absolute inset-0 w-full h-full object-cover" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-blue-950/80 via-transparent to-transparent" />
+                  <div className="absolute top-4 right-4 bg-amber-500 text-slate-900 text-xs font-bold px-3 py-1.5 rounded-full uppercase">Special offer</div>
+                  <div className="absolute bottom-4 left-4 text-white"><h3 className="text-xl font-bold">{deal.title}</h3><div className="flex items-center text-sm mt-1"><MapPin className="w-3.5 h-3.5 mr-1" />{deal.destination}</div></div>
+                </div>
+                <div className="p-5 flex flex-col flex-grow"><div className="flex items-center text-xs font-bold text-slate-500 mb-4"><Calendar className="w-3.5 h-3.5 mr-1.5" />{deal.durationDays} Days</div>
+                  <p className="text-slate-500 text-sm mb-4 flex-grow">{deal.description}</p>
+                  <div className="flex justify-between items-end pt-4 border-t border-slate-100"><div><span className="text-[10px] text-slate-400 uppercase block">Per Person from{earlyBird ? ' · Early-bird' : ''}</span><span className="text-xl font-black text-blue-900">NGN {price.toLocaleString()}</span></div>
+                    <a href={href} className="bg-amber-500 text-slate-900 px-5 py-2.5 rounded-xl font-bold text-sm">View Details</a></div>
+                </div>
+              </div>;
+            })}
             {holidayPackages.map((pkg, idx) => (
               <div 
                 key={idx} 

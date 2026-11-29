@@ -1,13 +1,18 @@
 import React, { useState } from 'react';
 import { Map, Calendar, ChevronDown, Search } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { lagosToday } from '../../seeds/dealSeeds';
+import { readPackageSearch } from '../../utils/packageDealSearch';
+import { samplePackageDeals } from '../../data/packageDeals';
 
 const PackagesForm: React.FC = () => {
   const navigate = useNavigate();
-  const [pkgDate, setPkgDate] = useState('');
+  const initial = readPackageSearch(new URLSearchParams(useLocation().search));
+  const [pkgDate, setPkgDate] = useState(initial?.departure ?? '');
   const [activeCategory, setActiveCategory] = useState('All Tours');
-  const [destination, setDestination] = useState('');
-  const today = new Date().toISOString().split('T')[0];
+  const [destination, setDestination] = useState(initial?.destination ?? '');
+  const [travellers, setTravellers] = useState(initial?.travellers ?? 2);
+  const today = lagosToday();
 
   // Christian Pilgrimage removed from the quick-select tabs
   const categories = ['All Tours', 'Umrah & Hajj', 'Vacations'];
@@ -53,7 +58,8 @@ const PackagesForm: React.FC = () => {
   };
 
   const handleSearch = () => {
-    navigate('/packages');
+    const params = new URLSearchParams({ destination, departure: pkgDate, travellers: String(travellers) });
+    navigate(`/packages?${params}`);
   };
 
   return (
@@ -82,14 +88,16 @@ const PackagesForm: React.FC = () => {
             <Map className="h-5 w-5 text-slate-400" />
           </div>
           <select 
+            aria-label="Destination"
             value={destination}
             onChange={(e) => setDestination(e.target.value)}
             className="w-full h-full pl-12 pr-10 pt-5 pb-1 bg-transparent text-slate-800 font-bold focus:outline-none rounded-xl appearance-none cursor-pointer relative z-20"
           >
-            <option value="" disabled>Where do you want to go?</option>
+            <option value="">Where do you want to go?</option>
             {filteredDestinations.map((dest, idx) => (
-              <option key={idx} value={dest.name}>{dest.name}</option>
+              <option key={idx} value={dest.name.startsWith('Footsteps') ? 'Jerusalem' : dest.name.startsWith('Holy City') ? 'Nazareth' : dest.name.split(' ')[0]}>{dest.name}</option>
             ))}
+            {activeCategory === 'All Tours' && samplePackageDeals.map(deal => <option key={deal.id} value={deal.destination}>{deal.destination}</option>)}
           </select>
           <span className="absolute top-1.5 left-12 text-[10px] text-slate-400 font-bold uppercase tracking-wider z-10">Destination</span>
           <div className="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none z-10">
@@ -106,10 +114,17 @@ const PackagesForm: React.FC = () => {
           </div>
           <span className="absolute top-1.5 left-12 text-[10px] text-slate-400 font-bold uppercase tracking-wider z-10">Date</span>
           <input 
-            type="date" min={today} value={pkgDate} onChange={(e) => setPkgDate(e.target.value)}
+            aria-label="Departure date" type="date" min={today} value={pkgDate} onChange={(e) => setPkgDate(e.target.value)}
             className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:cursor-pointer" 
           />
         </div>
+
+        <label className="flex-1 h-[60px] border border-slate-200 bg-white rounded-xl px-4 text-[10px] text-slate-400 font-bold uppercase tracking-wider">
+          Travellers
+          <select aria-label="Travellers" value={travellers} onChange={event => setTravellers(Number(event.target.value))} className="block w-full text-base text-slate-800 bg-transparent">
+            {Array.from({ length: 10 }, (_, index) => <option key={index + 1} value={index + 1}>{index + 1} adults</option>)}
+          </select>
+        </label>
 
         <button 
           onClick={handleSearch}

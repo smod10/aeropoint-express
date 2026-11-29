@@ -100,7 +100,7 @@ function DealDetails({ deal }: { deal: PackageDeal }) {
         {'error' in quote ? <p className="text-red-700">{quote.error}</p> : <><p>{quote.rooms.length} rooms · {quote.travellers} travellers</p>{quote.rooms.map((room, index) => <p key={index}>Room {index + 1}, {sharingName(room.sharing)}: {room.adults} adults at {money(room.adultPrice)} each ({room.earlyBird ? 'early-bird' : 'standard'}){room.children.map(child => ` · child age ${child.age}: ${money(child.price)}`).join('')} · {money(room.total)}</p>)}<p className="font-bold">Total {money(quote.total)} · Deposit {money(quote.deposit)} · Balance {money(quote.balance)} due {quote.balanceDueDate}</p></>}
       </div>
       {deal.minimumTravellers !== undefined && <p className="text-sm">This departure runs once {deal.minimumTravellers} travellers have booked.</p>}
-      <button disabled className="rounded-lg bg-slate-300 px-4 py-3 font-bold text-slate-700">Continue to checkout</button><p className="text-sm text-slate-600">Checkout is not yet available.</p>
+      <button disabled={'error' in quote} onClick={() => navigate(`/packages/deals/${encodeURIComponent(deal.id)}/checkout?${packageSelectionParams(deal, selection)}`)} className="rounded-lg bg-amber-500 px-4 py-3 font-bold text-slate-900 disabled:cursor-not-allowed disabled:bg-slate-300">Continue to checkout</button>
     </section>
   </main>;
 }
