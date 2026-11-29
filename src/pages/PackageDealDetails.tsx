@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { samplePackageDeals } from '../data/packageDeals';
+import { lagosToday } from '../seeds/dealSeeds';
 import { packageSharingPlaces, packageSharingTypes } from '../utils/packageDealPricing';
 import type { PackageDeal, PackageSharing } from '../utils/packageDealPricing';
 import { availablePackageDepartures, childOccupiesPlace, packageSelectionLimits, packageSelectionParams, placesLeft, quotePackageSelection, readPackageSelection } from '../utils/packageDealSelection';
@@ -10,10 +11,6 @@ import { notifyDealSelectionChange, useDealSelectionSearch } from '../utils/deal
 const input = 'mt-1 w-full rounded-lg border border-slate-400 bg-white px-3 py-2';
 const sharingName = (type: PackageSharing) => ({ single: 'Single', twin: 'Twin share', triple: 'Triple share', quad: 'Quad share' })[type];
 const money = (amount: number) => `NGN ${amount.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
-const todayDate = () => {
-  const date = new Date();
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-};
 
 export default function PackageDealDetails() {
   const { id } = useParams();
@@ -26,7 +23,7 @@ function DealDetails({ deal }: { deal: PackageDeal }) {
   const location = useLocation();
   const searchParams = useDealSelectionSearch();
   const navigate = useNavigate();
-  const today = todayDate();
+  const today = lagosToday();
   const initialized = useRef(false);
   const [notice, setNotice] = useState(() => readPackageSelection(deal, new URLSearchParams(location.search), today).notice);
   const selection = readPackageSelection(deal, new URLSearchParams(searchParams), today, initialized.current).selection;

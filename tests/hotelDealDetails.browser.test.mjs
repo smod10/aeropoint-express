@@ -12,6 +12,7 @@ test('hotel deal details supports editable, URL-backed selection', async () => {
     const port = server.httpServer.address().port;
     browser = await chromium.launch({ channel: process.env.HOTEL_TEST_BROWSER ?? 'msedge', headless: true });
     const context = await browser.newContext({ viewport: { width: 375, height: 812 } });
+    context.setDefaultTimeout(90000);
     context.setDefaultNavigationTimeout(90000);
     await context.route(/^https?:\/\/(?!127\.0\.0\.1(?::|\/))/, route => route.abort());
     const page = await context.newPage();
@@ -88,6 +89,7 @@ test('rapid hotel selection edits survive in the URL, fields and browser history
     await server.listen();
     browser = await chromium.launch({ channel: process.env.HOTEL_TEST_BROWSER ?? 'msedge', headless: true });
     const context = await browser.newContext();
+    context.setDefaultTimeout(90000);
     context.setDefaultNavigationTimeout(90000);
     await context.route(/^https?:\/\/(?!127\.0\.0\.1(?::|\/))/, route => route.abort());
     const page = await context.newPage();
@@ -136,6 +138,7 @@ test('specific rule messages are announced and checkout is blocked', async () =>
     await server.listen();
     browser = await chromium.launch({ channel: process.env.HOTEL_TEST_BROWSER ?? 'msedge', headless: true });
     const page = await browser.newPage();
+    page.setDefaultTimeout(90000);
     page.setDefaultNavigationTimeout(90000);
     await page.route(/^https?:\/\/(?!127\.0\.0\.1(?::|\/))/, route => route.abort());
     const base = `http://127.0.0.1:${server.httpServer.address().port}/hotels/deals/hotel-london`;

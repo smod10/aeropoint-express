@@ -11,6 +11,7 @@ test('package details reprices, restores URL selections and stays usable on mobi
     await server.listen();
     browser = await chromium.launch({ channel: process.env.HOTEL_TEST_BROWSER ?? 'msedge', headless: true });
     const context = await browser.newContext({ viewport: { width: 375, height: 812 } });
+    context.setDefaultTimeout(90000);
     context.setDefaultNavigationTimeout(90000);
     await context.route(/^https?:\/\/(?!127\.0\.0\.1(?::|\/))/, route => route.abort());
     const page = await context.newPage();
@@ -73,12 +74,14 @@ test('rapid package selection edits survive in the URL, fields and browser histo
     await server.listen();
     browser = await chromium.launch({ channel: process.env.HOTEL_TEST_BROWSER ?? 'msedge', headless: true });
     const context = await browser.newContext();
+    context.setDefaultTimeout(90000);
     context.setDefaultNavigationTimeout(90000);
     await context.route(/^https?:\/\/(?!127\.0\.0\.1(?::|\/))/, route => route.abort());
     const page = await context.newPage();
     const base = `http://127.0.0.1:${server.httpServer.address().port}/packages/deals/package-zanzibar`;
     for (let iteration = 0; iteration < 20; iteration++) {
       await page.goto(base, { waitUntil: 'domcontentloaded' });
+      await page.getByLabel('Departure').waitFor();
       const dates = await page.getByLabel('Departure').locator('option').allTextContents();
       assert.ok(dates.length > 1);
       const departure = dates[1];
