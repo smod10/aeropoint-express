@@ -71,6 +71,7 @@ const FlightsForm: React.FC = () => {
       const newVal = prev[type] + (increment ? 1 : -1);
       if (newVal < 0) return prev;
       if (type === 'adults' && newVal < 1) return prev; 
+      if (type === 'adults' && newVal < prev.infants) return prev;
       if (type === 'infants' && newVal > prev.adults) return prev; 
       return { ...prev, [type]: newVal };
     });

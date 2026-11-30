@@ -1,16 +1,22 @@
 import React, { useState } from 'react';
 import { Check, User, Mail, ShieldCheck, AlertCircle, ArrowRight, ArrowLeft } from 'lucide-react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import PhoneCountrySelect from '../components/PhoneCountrySelect';
 import PaystackPayment from '../components/PaystackPayment';
+import FlightDealCheckout from './FlightDealCheckout';
 
 const FlightCheckout: React.FC = () => {
+  const location = useLocation();
+  if (new URLSearchParams(location.search).has('deal')) return <FlightDealCheckout key={location.search} />;
+  if ((location.state as { dealId?: string } | null)?.dealId) return <main className="mx-auto max-w-3xl px-4 py-28"><p role="alert">This flight selection is no longer available. Please search again.</p><Link to="/flights" className="underline">Search flights</Link></main>;
+  return <OrdinaryFlightCheckout />;
+};
+
+const OrdinaryFlightCheckout: React.FC = () => {
   const location = useLocation();
   const booking = (location.state as any) ?? {};
 
   const [step, setStep] = useState(1);
-  const [couponCode, setCouponCode] = useState('');
-  const [couponApplied, setCouponApplied] = useState(false);
   const [demoPaymentReference, setDemoPaymentReference] = useState<string | null>(null);
 
   const tripType = booking.tripType ?? 'Return';
@@ -18,14 +24,10 @@ const FlightCheckout: React.FC = () => {
   const showPassportFields = !isDomestic;
   const fare = booking.fare ?? 450000;
   const taxesAndFees = booking.taxesAndFees ?? 85000;
-  const total = fare + taxesAndFees - (couponApplied ? 15000 : 0);
+  const total = fare + taxesAndFees;
 
   const nextStep = () => setStep(prev => Math.min(prev + 1, 3));
   const prevStep = () => setStep(prev => Math.max(prev - 1, 1));
-
-  const handleApplyCoupon = () => {
-    if (couponCode.length > 3) setCouponApplied(true);
-  };
 
   if (demoPaymentReference) {
     return (
@@ -183,29 +185,6 @@ const FlightCheckout: React.FC = () => {
             {step === 3 && (
               <div className="space-y-6 animate-fade-in">
                 
-                {/* Coupon Code Section */}
-                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
-                  <h2 className="font-bold text-slate-800 text-lg mb-4">Have a Promo Code?</h2>
-                  <div className="flex gap-3">
-                    <input 
-                      type="text" 
-                      value={couponCode}
-                      onChange={(e) => setCouponCode(e.target.value)}
-                      placeholder="Enter code here" 
-                      className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3.5 focus:outline-none focus:ring-2 focus:ring-blue-900/20 font-bold text-slate-800 uppercase" 
-                      disabled={couponApplied}
-                    />
-                    <button 
-                      onClick={handleApplyCoupon}
-                      disabled={couponApplied || !couponCode}
-                      className="bg-slate-800 hover:bg-slate-900 disabled:bg-slate-300 text-white font-bold px-6 py-3.5 rounded-xl transition-colors"
-                    >
-                      {couponApplied ? 'Applied!' : 'Apply'}
-                    </button>
-                  </div>
-                  {couponApplied && <p className="text-emerald-600 font-bold text-sm mt-3 flex items-center"><Check className="w-4 h-4 mr-1" /> Coupon APPLIED (-₦15,000)</p>}
-                </div>
-
                 <PaystackPayment amount={total} description="Flight booking" depositRate={0.75} travelDate={booking.departDate} />
                 {booking.dealId && <section className="rounded-xl border border-amber-200 bg-amber-50 p-5">
                   <h2 className="font-bold text-blue-950">Checkout preview</h2>
@@ -256,11 +235,6 @@ const FlightCheckout: React.FC = () => {
                   <div className="flex justify-between text-sm text-slate-600 font-medium">
                     <span>Taxes & Fees</span><span className="text-slate-800 font-bold">₦{taxesAndFees.toLocaleString()}</span>
                   </div>
-                  {couponApplied && (
-                    <div className="flex justify-between text-sm text-emerald-600 font-medium">
-                      <span>Promo Code Applied</span><span>-₦15,000</span>
-                    </div>
-                  )}
                 </div>
                 
                 <div className="flex justify-between items-end mb-4">

@@ -7,15 +7,9 @@ import PhoneCountrySelect from '../components/PhoneCountrySelect';
 const HotelCheckout: React.FC = () => {
   const checkInDate: string | undefined = useLocation().state?.checkInDate;
   const [step, setStep] = useState(1);
-  const [couponCode, setCouponCode] = useState('');
-  const [couponApplied, setCouponApplied] = useState(false);
 
   const nextStep = () => setStep(prev => Math.min(prev + 1, 3));
   const prevStep = () => setStep(prev => Math.max(prev - 1, 1));
-
-  const handleApplyCoupon = () => {
-    if (couponCode.length > 3) setCouponApplied(true);
-  };
 
   return (
     <div className="bg-slate-50 min-h-screen pt-24 pb-20">
@@ -130,30 +124,7 @@ const HotelCheckout: React.FC = () => {
             {step === 3 && (
               <div className="space-y-6 animate-fade-in">
                 
-                {/* Coupon Code Section */}
-                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
-                  <h2 className="font-bold text-slate-800 text-lg mb-4">Have a Promo Code?</h2>
-                  <div className="flex gap-3">
-                    <input 
-                      type="text" 
-                      value={couponCode}
-                      onChange={(e) => setCouponCode(e.target.value)}
-                      placeholder="Enter code here" 
-                      className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3.5 focus:outline-none focus:ring-2 focus:ring-blue-900/20 font-bold text-slate-800 uppercase" 
-                      disabled={couponApplied}
-                    />
-                    <button 
-                      onClick={handleApplyCoupon}
-                      disabled={couponApplied || !couponCode}
-                      className="bg-slate-800 hover:bg-slate-900 disabled:bg-slate-300 text-white font-bold px-6 py-3.5 rounded-xl transition-colors"
-                    >
-                      {couponApplied ? 'Applied!' : 'Apply'}
-                    </button>
-                  </div>
-                  {couponApplied && <p className="text-emerald-600 font-bold text-sm mt-3 flex items-center"><Check className="w-4 h-4 mr-1" /> Coupon APPLIED (-10% OFF)</p>}
-                </div>
-
-                <PaystackPayment amount={couponApplied ? 630000 : 700000} description="Hotel booking" depositRate={0.3} travelDate={checkInDate} />
+                <PaystackPayment amount={700000} description="Hotel booking" depositRate={0.3} travelDate={checkInDate} />
               </div>
             )}
 
@@ -198,16 +169,11 @@ const HotelCheckout: React.FC = () => {
                   <div className="flex justify-between text-sm text-slate-600 font-medium">
                     <span>Taxes & Fees</span><span className="text-slate-800 font-bold">₦75,000</span>
                   </div>
-                  {couponApplied && (
-                    <div className="flex justify-between text-sm text-emerald-600 font-medium">
-                      <span>Promo Code Applied</span><span>-₦70,000</span>
-                    </div>
-                  )}
                 </div>
                 
                 <div className="flex justify-between items-end mb-4">
                   <span className="font-black text-slate-800 text-lg">Total</span>
-                  <span className="text-3xl font-black text-blue-900">₦{couponApplied ? '630,000' : '700,000'}</span>
+                  <span className="text-3xl font-black text-blue-900">₦700,000</span>
                 </div>
                 
                 <div className="flex items-center justify-center space-x-2 text-[10px] uppercase tracking-wider text-emerald-700 font-bold bg-emerald-50 border border-emerald-100 py-2 rounded-lg">

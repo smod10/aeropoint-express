@@ -122,6 +122,15 @@ const FlightDetailsModal: React.FC<FlightDetailsModalProps> = ({ isOpen, onClose
 
   const handleContinue = () => {
     onClose();
+    if (flight?.dealId && flight.dealDepartureDate && flight.passengers) {
+      const params = new URLSearchParams({
+        deal: flight.dealId, depart: flight.dealDepartureDate,
+        adults: String(flight.passengers.adults), children: String(flight.passengers.children), infants: String(flight.passengers.infants),
+      });
+      if (flight.dealReturnDate) params.set('return', flight.dealReturnDate);
+      navigate(`/flights/checkout?${params}`);
+      return;
+    }
     navigate('/flights/checkout', {
       state: {
         tripType,
@@ -270,7 +279,7 @@ const FlightDetailsModal: React.FC<FlightDetailsModalProps> = ({ isOpen, onClose
                   <span className="font-bold text-slate-800">₦{taxesAndFees.toLocaleString()}</span>
                 </div>
                 <div className="pt-4 mt-2 border-t border-slate-100 flex justify-between items-center">
-                  <span className="font-black text-slate-800 uppercase tracking-wider text-xs">Total Price</span>
+                  <span className="font-black text-slate-800 uppercase tracking-wider text-xs">{flight?.dealId ? 'Price per adult' : 'Total Price'}</span>
                   <span className="font-black text-blue-900 text-xl">₦{totalFare.toLocaleString()}</span>
                 </div>
               </div>
@@ -281,7 +290,7 @@ const FlightDetailsModal: React.FC<FlightDetailsModalProps> = ({ isOpen, onClose
         {/* Footer Actions */}
         <div className="bg-white p-6 border-t border-slate-100 flex flex-col md:flex-row justify-between items-center gap-4 shrink-0 rounded-b-3xl">
           <div className="flex flex-col items-center md:items-start w-full md:w-auto">
-            <p className="text-[10px] text-slate-400 uppercase tracking-widest font-bold mb-0.5">Total Amount</p>
+            <p className="text-[10px] text-slate-400 uppercase tracking-widest font-bold mb-0.5">{flight?.dealId ? 'Price per adult' : 'Total Amount'}</p>
             <p className="text-3xl md:text-4xl font-black text-blue-950 leading-none tracking-tight">₦{totalFare.toLocaleString()}</p>
           </div>
           <div className="flex gap-3 w-full md:w-auto">

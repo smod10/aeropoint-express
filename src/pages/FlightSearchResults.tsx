@@ -132,7 +132,7 @@ const FlightSearchResults: React.FC = () => {
     departureDate,
     returnDate: bookingContext.returnDate,
     tripType,
-    passengerCount: bookingContext.passengers.adults + bookingContext.passengers.children + bookingContext.passengers.infants,
+    passengerCount: bookingContext.passengers.adults + bookingContext.passengers.children,
     today: lagosToday(),
   });
   const selectedDeal = queryValid && requestedDeal ? dealResults.find(result => result.dealId === requestedDeal) : undefined;
