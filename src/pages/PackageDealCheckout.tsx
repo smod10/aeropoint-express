@@ -5,6 +5,9 @@ import { createPackageDealBooking } from '../data/packageDealBookings';
 import { lagosToday } from '../seeds/dealSeeds';
 import { packageSelectionParams, quotePackageSelection, readPackageSelection } from '../utils/packageDealSelection';
 import type { PackageDeal } from '../utils/packageDealPricing';
+import CouponBox from '../components/CouponBox';
+import { useCoupon } from '../utils/useCoupon';
+import { discountedPackageQuote } from '../utils/couponDeposit';
 
 const keys = ['departure', 'adults', 'childAges', 'rooms', 'alloc'];
 const money = (amount: number) => `NGN ${amount.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
@@ -40,6 +43,9 @@ export default function PackageDealCheckout() {
       return undefined;
     }
   }, [id, location.search, today]);
+  const previewQuote = snapshot?.result && !('error' in snapshot.result) ? snapshot.result : undefined;
+  const basket = snapshot && previewQuote ? { type: 'package' as const, dealId: snapshot.deal.id, subtotal: previewQuote.total, total: previewQuote.total, date: today, email, isDeal: true, earlyBird: previewQuote.rooms.some(room => room.earlyBird), currency: snapshot.deal.currency } : undefined;
+  const coupon = useCoupon(basket);
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
@@ -51,6 +57,7 @@ export default function PackageDealCheckout() {
   if (!snapshot) return <main className="mx-auto max-w-3xl px-4 py-32"><p role="alert">This offer is unavailable.</p><Link className="underline" to="/packages">Search packages</Link></main>;
   const { deal, selection, result } = snapshot;
   const quote = result && !('error' in result) ? result : undefined;
+  const displayed = quote ? discountedPackageQuote(quote, deal.pricing.deposit, coupon.discount) : undefined;
   const changeUrl = `/packages/deals/${encodeURIComponent(deal.id)}?${packageSelectionParams(deal, selection)}`;
   const failure = error || (!snapshot.valid ? 'Your selection is incomplete or unavailable. Please review it.' : result && 'error' in result ? result.error : '');
 
@@ -83,7 +90,10 @@ export default function PackageDealCheckout() {
       reject('The price or trip details have changed. Please review your selection before booking.');
       return;
     }
-    const booking = createPackageDealBooking(current, selection, fresh, names.map(name => name.trim()), email.trim(), phone.trim(), requests);
+    try { coupon.record({ type: 'package', dealId: current.id, subtotal: fresh.total, total: fresh.total, date: lagosToday(), email, isDeal: true, earlyBird: fresh.rooms.some(room => room.earlyBird), currency: current.currency }); }
+    catch (reason) { reject(reason instanceof Error ? reason.message : 'Unable to record the booking.'); return; }
+    const discounted = discountedPackageQuote(fresh, current.pricing.deposit, coupon.discount);
+    const booking = createPackageDealBooking(current, selection, discounted, names.map(name => name.trim()), email.trim(), phone.trim(), requests, coupon.applied ? { code: coupon.applied.code, discount: coupon.discount } : undefined);
     navigate(`/packages/deal-confirmation/${booking.id}`, { replace: true });
   }
 
@@ -92,11 +102,13 @@ export default function PackageDealCheckout() {
     <section className="rounded-xl border bg-white p-5">
       <div className="flex flex-wrap justify-between gap-2"><h2 className="text-xl font-bold">Your trip</h2><Link className="font-semibold underline" to={changeUrl}>Change</Link></div>
       <div aria-live="polite" aria-atomic="true">{failure && <p className="mt-3 text-red-700">{failure}</p>}</div>
-      {quote && <div className="mt-3 space-y-2"><p className="font-bold">{deal.title} · {selection.departure}</p>
+      {quote && displayed && <div className="mt-3 space-y-2"><p className="font-bold">{deal.title} · {selection.departure}</p>
         {quote.rooms.map((room, index) => <p key={index}>Room {index + 1}, {room.sharing}: {room.adults} adults at {money(room.adultPrice)} each ({room.earlyBird ? 'early-bird' : 'standard'}){room.children.map(child => ` · child age ${child.age}: ${money(child.price)}${child.occupiesPlace ? '' : ' (no room place)'}`).join('')} · {money(room.total)}</p>)}
-        <p className="font-bold">Total: {money(quote.total)}</p><p>Simulated deposit: {money(quote.deposit)} · Balance: {money(quote.balance)} due {quote.balanceDueDate}</p>
+        {coupon.discount > 0 && <p>Coupon discount: −{money(coupon.discount)}</p>}
+        <p className="font-bold">Total: {money(displayed.total)}</p><p>Simulated deposit: {money(displayed.deposit)} · Balance: {money(displayed.balance)} due {quote.balanceDueDate}</p>
       </div>}
     </section>
+    {quote && <CouponBox coupon={coupon} />}
     <p className="rounded-lg bg-blue-50 p-4 text-sm">The deposit is simulated. No payment will be processed. This booking is held in memory only and is not sent to the operator or admin.</p>
     {quote && <form onSubmit={submit} className="space-y-4 rounded-xl border bg-white p-6">
       {Array.from({ length: selection.adults + selection.children.length }, (_, index) => <label key={index} className="block font-semibold">{index < selection.adults ? `Adult ${index + 1} name` : `Child ${index - selection.adults + 1} name`}<input required value={names[index] ?? ''} onChange={event => { const value = event.target.value; setNames(current => { const next = [...current]; next[index] = value; return next; }); }} className="mt-1 w-full rounded border p-3" /></label>)}

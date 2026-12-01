@@ -6,6 +6,8 @@ import type { HotelDeal } from '../services/hotelDealsService';
 import { formatHotelMoney, type HotelDealMatch } from '../utils/hotelDealSearch';
 import { completeHotelSelectionParams, customerHotelFailureMessage, hotelNightsBetween, hotelSelectionMessages, hotelSelectionOptions, hotelSelectionUrlParams, logHotelConfigurationFailure, parseHotelSelectionParams, readHotelSelection, selectionInputError, selectionParams, type HotelSelection } from '../utils/hotelDealSelection';
 import type { HotelStayFailureReason } from '../utils/hotelStayPricing';
+import CouponBox from '../components/CouponBox';
+import { useCoupon } from '../utils/useCoupon';
 
 export default function HotelDealCheckout() {
   const { id } = useParams();
@@ -66,6 +68,8 @@ function Checkout({ deal }: { deal: HotelDeal }) {
   const selection = snapshot.selection;
   const result = snapshot.result;
   const quote = result.ok ? result.quote : undefined;
+  const basket = quote ? { type: 'hotel' as const, dealId: deal.id, subtotal: quote.total, total: quote.total, date: today, email, isDeal: true, earlyBird: false, currency: deal.currency } : undefined;
+  const coupon = useCoupon(basket);
   const changeUrl = `/hotels/deals/${deal.id}?${selectionParams(changeSelection ?? selection)}`;
   const failure = error || (!result.ok ? result.error : '');
 
@@ -112,12 +116,14 @@ function Checkout({ deal }: { deal: HotelDeal }) {
       reject('The price has changed. Please review your selection before booking.');
       return;
     }
+    try { coupon.record({ type: 'hotel', dealId: deal.id, subtotal: current.quote.total, total: current.quote.total, date: currentToday, email, isDeal: true, earlyBird: false, currency: deal.currency }); }
+    catch (reason) { reject(reason instanceof Error ? reason.message : 'Unable to record the booking.'); return; }
     const match: HotelDealMatch = {
       deal, roomTypeId: selection.roomType, mealPlan: selection.mealPlan,
-      rooms: current.quote.rooms, total: current.quote.total, nights: hotelNightsBetween(selection.checkIn, selection.checkOut),
+      rooms: current.quote.rooms, total: current.quote.total - coupon.discount, nights: hotelNightsBetween(selection.checkIn, selection.checkOut),
       search: { destination: deal.hotel.location, checkInDate: selection.checkIn, checkOutDate: selection.checkOut, rooms: selection.rooms, adults: selection.adults, children: selection.children },
     };
-    const booking = createHotelDemoBooking(name.trim(), email.trim(), phone.trim(), match, specialRequests);
+    const booking = createHotelDemoBooking(name.trim(), email.trim(), phone.trim(), match, specialRequests, coupon.applied ? { code: coupon.applied.code, discount: coupon.discount } : undefined);
     navigate(`/hotels/deal-confirmation/${booking.id}`, { replace: true });
   }
 
@@ -133,10 +139,12 @@ function Checkout({ deal }: { deal: HotelDeal }) {
         <p>{result.ok && result.roomName} · {selection.mealPlan.replaceAll('-', ' ')}</p>
         <h3 className="pt-2 font-bold">Price breakdown</h3>
         {quote.rooms.map((room, index) => <div key={index} className="text-sm"><strong>Room {index + 1}: {room.adults} adults, {room.children} children</strong>{room.nightly.map(night => <p key={night.date}>{night.date}: {formatHotelMoney(snapshot.currency, night.amount)}{night.free ? ' — free night' : ''}</p>)}</div>)}
-        <p className="font-bold">Total: {formatHotelMoney(snapshot.currency, quote.total)}</p>
+        {coupon.discount > 0 && <p>Coupon discount: −{formatHotelMoney(snapshot.currency, coupon.discount)}</p>}
+        <p className="font-bold">Total: {formatHotelMoney(snapshot.currency, quote.total - coupon.discount)}</p>
         <p className="text-sm">{snapshot.taxesAndFeesIncluded ? 'Taxes and fees included' : 'Taxes and fees not included'}</p>
       </div>}
     </section>
+    {quote && <CouponBox coupon={coupon} />}
     <p className="rounded-lg bg-blue-50 p-4 text-sm">No payment is taken; this booking exists only until this page is reloaded or closed.</p>
     {quote && <form onSubmit={submit} className="space-y-4 rounded-xl border bg-white p-6">
       <label className="block font-semibold">Guest name<input required value={name} onChange={event => setName(event.target.value)} className="mt-1 w-full rounded border p-3" /></label>

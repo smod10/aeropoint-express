@@ -139,6 +139,10 @@ test('checkout restores selections and rejects stale or duplicate bookings', asy
 
     await prepare();
     const request = '<img src=x onerror=alert(1)> Quiet room, please.';
+    const beforeTotal = Number((await page.locator('main').first().innerText()).match(/Total:\s*₦\s*([\d,]+)/)[1].replaceAll(',', ''));
+    await page.getByLabel('Coupon code').fill('STAY10000');
+    await page.getByRole('button', { name: 'Apply coupon' }).click();
+    assert.match(await page.locator('main').first().innerText(), new RegExp(`Total:\\s*₦\\s*${(beforeTotal - 10000).toLocaleString('en-NG')}`));
     await page.getByLabel('Special requests (optional)').fill(request);
     assert.equal(await page.getByLabel('Special requests (optional)').getAttribute('maxlength'), '500');
     assert.ok(!page.url().includes('Quiet'));
@@ -163,6 +167,7 @@ test('checkout restores selections and rejects stale or duplicate bookings', asy
     assert.equal(doubleSubmit.secondExists, false);
     assert.equal(doubleSubmit.specialRequests, request);
     await page.getByRole('heading', { name: 'Pending confirmation' }).waitFor();
+    assert.match(await page.locator('main').first().innerText(), new RegExp(`Total:\\s*₦\\s*${(beforeTotal - 10000).toLocaleString('en-NG')}`));
     await page.getByText(`Booking reference: ${doubleSubmit.first}`).waitFor();
     await page.getByText('Status: Pending confirmation').waitFor();
     await context.close();

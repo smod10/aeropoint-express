@@ -10,13 +10,14 @@ export type HotelDemoBooking = {
   createdAt: string;
   status: 'Pending confirmation';
   amountPaid: number;
+  coupon?: { code: string; discount: number };
 };
 
 const bookings: HotelDemoBooking[] = [];
 
-export function createHotelDemoBooking(guestName: string, email: string, phone: string, match: HotelDealMatch, specialRequests: string): HotelDemoBooking {
+export function createHotelDemoBooking(guestName: string, email: string, phone: string, match: HotelDealMatch, specialRequests: string, coupon?: { code: string; discount: number }): HotelDemoBooking {
   if (specialRequests.length > 500) throw new Error('Special requests must be 500 characters or fewer.');
-  const booking: HotelDemoBooking = { id: `HD-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, guestName, email, phone, specialRequests, match: structuredClone(match), createdAt: new Date().toISOString(), status: 'Pending confirmation', amountPaid: 0 };
+  const booking: HotelDemoBooking = { id: `HD-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, guestName, email, phone, specialRequests, match: structuredClone(match), createdAt: new Date().toISOString(), status: 'Pending confirmation', amountPaid: 0, ...(coupon ? { coupon: { ...coupon } } : {}) };
   bookings.push(booking);
   return booking;
 }

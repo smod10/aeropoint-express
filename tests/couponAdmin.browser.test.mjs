@@ -1,0 +1,52 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { chromium } from 'playwright-core';
+import { createServer } from 'vite';
+
+test('admin coupon management validates and tests saved records', async () => {
+  const root = path.resolve('..', 'aeropoint-admin');
+  const server = await createServer({ root, configFile: path.join(root, 'vite.config.ts'), logLevel: 'error', server: { host: '127.0.0.1', port: 0 } });
+  let browser;
+  try {
+    await server.listen();
+    browser = await chromium.launch({ channel: process.env.HOTEL_TEST_BROWSER ?? 'msedge', headless: true });
+    const page = await browser.newPage();
+    page.setDefaultTimeout(90000);
+    page.setDefaultNavigationTimeout(90000);
+    await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/coupons`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: 'Coupons' }).waitFor();
+    await page.getByRole('button', { name: 'Create coupon' }).click();
+    const form = page.locator('form').filter({ has: page.getByRole('heading', { name: 'Coupon editor' }) });
+    await form.getByLabel('Code', { exact: true }).fill('welcome5');
+    await form.getByLabel('Description').fill('Duplicate');
+    await form.getByRole('button', { name: 'Save coupon' }).click();
+    assert.match(await page.getByRole('alert').innerText(), /already exists/);
+    await form.getByLabel('Code', { exact: true }).fill('NEWCODE');
+    await form.getByLabel('Status').selectOption('Active');
+    await form.getByRole('button', { name: 'Save coupon' }).click();
+    await page.getByRole('cell', { name: 'NEWCODE' }).waitFor();
+    const testPanel = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Test a coupon' }) });
+    await testPanel.getByLabel('Code', { exact: true }).fill('newcode');
+    await testPanel.getByRole('button', { name: 'Test coupon' }).click();
+    assert.match(await testPanel.getByRole('status').innerText(), /Discount: NGN 5000; total: NGN 115000/);
+    await page.getByLabel('Floor (NGN)').fill('119000');
+    await page.getByRole('button', { name: 'Save floor' }).click();
+    await testPanel.getByRole('button', { name: 'Test coupon' }).click();
+    assert.match(await testPanel.getByRole('status').innerText(), /Discount: NGN 1000; total: NGN 119000/);
+    await page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'NEWCODE' }) }).getByRole('button', { name: 'Pause' }).click();
+    await testPanel.getByRole('button', { name: 'Test coupon' }).click();
+    assert.match(await testPanel.getByRole('status').innerText(), /not active/);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    const row = page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'NEWCODE', exact: true }) });
+    assert.match(await row.innerText(), /Paused/);
+    await row.getByRole('button', { name: 'Duplicate' }).click();
+    await page.getByRole('heading', { name: 'Coupon editor' }).waitFor();
+    assert.equal(await page.locator('form').getByLabel('Code', { exact: true }).inputValue(), 'NEWCODE-COPY');
+    await page.locator('form').getByRole('button', { name: 'Save coupon' }).click();
+    await page.getByRole('cell', { name: 'NEWCODE-COPY' }).waitFor();
+    page.once('dialog', dialog => dialog.accept());
+    await row.getByRole('button', { name: 'Delete' }).click();
+    assert.equal(await page.getByRole('cell', { name: 'NEWCODE', exact: true }).count(), 0);
+  } finally { await browser?.close(); await server.close(); }
+});

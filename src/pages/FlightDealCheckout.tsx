@@ -1,10 +1,12 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { dealSeeds } from '../seeds/dealSeeds';
+import { dealSeeds, lagosToday } from '../seeds/dealSeeds';
 import { readSeededDeals } from '../seeds/seedStorage';
 import type { AirlineDeal } from '../types/airlineDeal';
 import { flightCheckoutParams, quoteFlightDeal } from '../utils/flightDealCheckout';
 import { priceFlightPassengers } from '../utils/flightPassengerPricing';
+import CouponBox from '../components/CouponBox';
+import { useCoupon } from '../utils/useCoupon';
 
 const loadDeals = () => readSeededDeals<AirlineDeal>(localStorage, 'aeropoint-airline-deals-v1', dealSeeds.airlines);
 const input = 'mt-1 w-full rounded-lg border border-slate-300 px-3 py-2';
@@ -14,12 +16,17 @@ export default function FlightDealCheckout() {
   const location = useLocation();
   const navigate = useNavigate();
   const [birthDates, setBirthDates] = useState<string[]>([]);
+  const [email, setEmail] = useState('');
   const [error, setError] = useState('');
-  const [confirmation, setConfirmation] = useState<{ reference: string; total: number; currency: string }>();
+  const [submitting, setSubmitting] = useState(false);
+  const locked = useRef(false);
+  const [confirmation, setConfirmation] = useState<{ reference: string; total: number; currency: string; coupon?: { code: string; discount: number } }>();
   const params = new URLSearchParams(location.search);
   let result: ReturnType<typeof quoteFlightDeal>;
   try { result = quoteFlightDeal(params, loadDeals()); }
   catch (reason) { result = { ok: false, error: reason instanceof Error ? reason.message : 'Unable to load this flight offer.' }; }
+  const basket = result.ok ? { type: 'flight' as const, dealId: result.deal.id, subtotal: result.price.people.reduce((sum, person) => sum + person.baseFare, 0), total: result.price.total, date: lagosToday(), email, isDeal: true, earlyBird: false, currency: result.deal.currency } : undefined;
+  const coupon = useCoupon(basket);
 
   useEffect(() => {
     const safe = flightCheckoutParams(new URLSearchParams(location.search)).toString();
@@ -41,20 +48,25 @@ export default function FlightDealCheckout() {
   });
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (locked.current) return;
+    locked.current = true;
+    setSubmitting(true);
     setError('');
     try {
       const current = quoteFlightDeal(new URLSearchParams(window.location.search), loadDeals());
-      if (!current.ok) { setError(current.error); return; }
-      if (JSON.stringify(current) !== JSON.stringify(quote)) { setError('The flight selection or price changed. Please review it before continuing.'); return; }
+      if (!current.ok) throw new Error(current.error);
+      if (JSON.stringify(current) !== JSON.stringify(quote)) throw new Error('The flight selection or price changed. Please review it before continuing.');
       const actual = priceFlightPassengers(current.fares, current.types.map((_, index) => ({ dateOfBirth: birthDates[index] ?? '' })), current.firstDeparture, current.adults + current.children);
-      if ('error' in actual) { setError(actual.error); return; }
-      if (actual.people.some((person, index) => person.type !== current.types[index])) { setError('A date of birth does not match the selected passenger age band. Please change your search.'); return; }
-      setConfirmation({ reference: `DEAL-${Date.now()}`, total: actual.total, currency: current.deal.currency });
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to confirm this preview.'); }
+      if ('error' in actual) throw new Error(actual.error);
+      if (actual.people.some((person, index) => person.type !== current.types[index])) throw new Error('A date of birth does not match the selected passenger age band. Please change your search.');
+      coupon.record({ type: 'flight', dealId: current.deal.id, subtotal: actual.people.reduce((sum, person) => sum + person.baseFare, 0), total: actual.total, date: lagosToday(), email, isDeal: true, earlyBird: false, currency: current.deal.currency });
+      setConfirmation({ reference: `DEAL-${Date.now()}`, total: actual.total - coupon.discount, currency: current.deal.currency, ...(coupon.applied ? { coupon: { code: coupon.applied.code, discount: coupon.discount } } : {}) });
+    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to confirm this preview.'); locked.current = false; setSubmitting(false); }
   };
   if (confirmation) return <main className="mx-auto max-w-3xl space-y-3 px-4 py-28">
     <h1 className="text-2xl font-bold">Your deal booking is received</h1>
     <p>Pending ticketing</p><p>Reference: {confirmation.reference}</p>
+    {confirmation.coupon && <p>Coupon {confirmation.coupon.code}: −{money(confirmation.currency, confirmation.coupon.discount)}</p>}
     <p>Total: {money(confirmation.currency, confirmation.total)}</p>
     <p>No payment was processed. This simulated confirmation is held in page memory only and is not saved.</p>
   </main>;
@@ -67,8 +79,10 @@ export default function FlightDealCheckout() {
       <p>One infant per adult; infants do not take seats. Ages are checked on the first departure date.</p>
       <h3 className="pt-2 font-bold">Price breakdown</h3>
       {breakdown.map(item => <p key={item.type}>{item.type[0].toUpperCase() + item.type.slice(1)} × {item.count}: base fare {money(quote.deal.currency, item.base)} + taxes {money(quote.deal.currency, item.taxes)} per traveller = {money(quote.deal.currency, (item.base + item.taxes) * item.count)}</p>)}
-      <p className="font-bold">Total: {money(quote.deal.currency, quote.price.total)}</p>
+      {coupon.discount > 0 && <p>Coupon discount: −{money(quote.deal.currency, coupon.discount)}</p>}
+      <p className="font-bold">Total: {money(quote.deal.currency, quote.price.total - coupon.discount)}</p>
     </section>
+    <CouponBox coupon={coupon} />
     <form className="space-y-4 rounded-xl border bg-white p-5" onSubmit={submit}>
       <h2 className="text-xl font-bold">Traveller details</h2>
       <p>Enter each traveller's date of birth to verify the selected age bands.</p>
@@ -81,13 +95,13 @@ export default function FlightDealCheckout() {
           }} />
         </label>
       </div>)}
-      <label className="block text-sm font-semibold">Contact email<input required type="email" className={input} /></label>
+      <label className="block text-sm font-semibold">Contact email<input required type="email" className={input} value={email} onChange={event => setEmail(event.target.value)} /></label>
       <label className="block text-sm font-semibold">Contact phone<input required type="tel" className={input} /></label>
       {error && <p role="alert" className="text-red-700">{error}</p>}
       <section className="rounded-xl border border-amber-200 bg-amber-50 p-4">
         <h2 className="font-bold">Checkout preview</h2>
-        <p>Simulate a successful payment of {money(quote.deal.currency, quote.price.total)}. No payment will be processed.</p>
-        <button type="submit" className="mt-3 rounded-lg bg-amber-500 px-4 py-3 font-bold">Simulate successful payment</button>
+        <p>Simulate a successful payment of {money(quote.deal.currency, quote.price.total - coupon.discount)}. No payment will be processed.</p>
+        <button type="submit" disabled={submitting} className="mt-3 rounded-lg bg-amber-500 px-4 py-3 font-bold disabled:opacity-50">Simulate successful payment</button>
       </section>
     </form>
   </main>;

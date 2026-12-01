@@ -32,7 +32,10 @@ test('flight deal checkout preserves group and price across search, refresh and 
     assert.match(await main.innerText(), /Child × 1: base fare NGN 410,000 \+ taxes NGN 105,000/);
     assert.match(await main.innerText(), /Infant × 1: base fare NGN 85,000 \+ taxes NGN 30,000/);
     assert.match(await main.innerText(), /Total: NGN 1,285,000/);
-    assert.equal(await page.getByText(/promo code|coupon/i).count(), 0);
+    await page.getByLabel('Coupon code').fill('NOTAVALIDCODE');
+    await page.getByRole('button', { name: 'Apply coupon' }).click();
+    assert.match(await page.getByRole('alert').innerText(), /not found/i);
+    assert.match(await main.innerText(), /Total: NGN 1,285,000/);
     const tab = await context.newPage();
     await tab.goto(url, { waitUntil: 'domcontentloaded' });
     await tab.getByRole('heading', { name: 'Flight deal checkout' }).waitFor();
@@ -46,11 +49,36 @@ test('flight deal checkout preserves group and price across search, refresh and 
     }
     await tab.getByLabel('Contact email').fill('ada@example.com');
     await tab.getByLabel('Contact phone').fill('123456');
+    await tab.getByLabel('Coupon code').fill('welcome5');
+    await tab.getByRole('button', { name: 'Apply coupon' }).click();
+    assert.match(await tab.locator('main').last().innerText(), /Total: NGN 1,260,000/);
+    await tab.getByRole('button', { name: 'Remove coupon' }).click();
+    assert.match(await tab.locator('main').last().innerText(), /Total: NGN 1,285,000/);
+    await tab.getByLabel('Coupon code').fill('WELCOME5');
+    await tab.getByRole('button', { name: 'Apply coupon' }).click();
     assert.ok(!tab.url().includes('Ada') && !tab.url().includes('example.com'));
     await tab.getByText('No payment will be processed.', { exact: false }).waitFor();
+    await tab.evaluate(async () => {
+      const { loadCoupons, saveCoupon } = await import('/src/services/couponStore.ts');
+      const coupon = loadCoupons(localStorage).find(item => item.code === 'WELCOME5');
+      saveCoupon(localStorage, { ...coupon, status: 'Paused' });
+    });
+    await tab.getByRole('button', { name: 'Simulate successful payment' }).click();
+    assert.ok(await tab.getByText('This coupon is not active.').count());
+    await tab.evaluate(async () => {
+      const { loadCoupons, saveCoupon } = await import('/src/services/couponStore.ts');
+      const coupon = loadCoupons(localStorage).find(item => item.code === 'WELCOME5');
+      saveCoupon(localStorage, { ...coupon, status: 'Active' });
+    });
+    await tab.getByRole('button', { name: 'Apply coupon' }).click();
     await tab.getByRole('button', { name: 'Simulate successful payment' }).click();
     await tab.getByRole('heading', { name: 'Your deal booking is received' }).waitFor();
-    assert.match(await tab.locator('main').last().innerText(), /Total: NGN 1,285,000/);
+    assert.match(await tab.locator('main').last().innerText(), /Total: NGN 1,260,000/);
+    await tab.goto(url, { waitUntil: 'domcontentloaded' });
+    await tab.getByLabel('Contact email').fill('ada@example.com');
+    await tab.getByLabel('Coupon code').fill('WELCOME5');
+    await tab.getByRole('button', { name: 'Apply coupon' }).click();
+    assert.match(await tab.getByRole('alert').innerText(), /first booking/);
     const tooManyInfants = new URL(url); tooManyInfants.searchParams.set('infants', '2');
     await tab.goto(tooManyInfants.href, { waitUntil: 'domcontentloaded' });
     await tab.getByRole('alert').getByText('Each infant needs an adult.').waitFor();

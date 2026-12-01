@@ -99,6 +99,13 @@ test('package search and checkout preserve selections and reject stale or duplic
     await page.getByText('Your selection has changed. Please review it before booking.').waitFor();
     await prepare();
     const request = '<b>Quiet room</b>';
+    await page.getByLabel('Coupon code').fill('TOUR5');
+    await page.getByRole('button', { name: 'Apply coupon' }).click();
+    assert.match(await page.getByRole('alert').innerText(), /early-bird/);
+    const beforeTotal = Number((await page.locator('main').last().innerText()).match(/Total: NGN ([\d,]+)/)[1].replaceAll(',', ''));
+    await page.getByLabel('Coupon code').fill('WELCOME5');
+    await page.getByRole('button', { name: 'Apply coupon' }).click();
+    assert.match(await page.locator('main').last().innerText(), new RegExp(`Total: NGN ${(beforeTotal - 25000).toLocaleString('en-NG')}`));
     await page.getByLabel('Special requests (optional)').fill(request);
     assert.ok(!page.url().includes('Quiet') && !page.url().includes('ada%40'));
     const result = await page.evaluate(async () => {
@@ -116,6 +123,8 @@ test('package search and checkout preserve selections and reject stale or duplic
     });
     assert.equal(result.second, undefined);
     assert.equal(result.booking.specialRequests, request);
+    assert.equal(result.booking.quote.total, beforeTotal - 25000);
+    assert.equal(result.booking.quote.balance, result.booking.quote.total - result.booking.quote.deposit);
     assert.deepEqual(result.booking.travellerNames, ['Ada', 'Tomi', 'Seyi']);
     await page.getByRole('heading', { name: 'Pending confirmation' }).waitFor();
     await page.getByText(`Booking reference: ${result.first}`).waitFor();
