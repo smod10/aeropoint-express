@@ -8,12 +8,13 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "test": "node --import tsx --test --test-concurrency=1 tests\\*.test.mjs",
-    "test:browser": "node --import tsx --test --test-concurrency=1 tests\\hotelDealCheckout.browser.test.mjs tests\\hotelDealDetails.browser.test.mjs tests\\hotelConversion.browser.test.mjs tests\\packageDealDetails.browser.test.mjs tests\\packageDealCheckout.browser.test.mjs tests\\dealBusinessDate.browser.test.mjs tests\\flightBusinessDate.browser.test.mjs tests\\flightDealCheckout.browser.test.mjs tests\\homepageOffers.browser.test.mjs",
+    "test:browser": "node --import tsx --test --test-concurrency=1 tests\\hotelDealCheckout.browser.test.mjs tests\\hotelDealDetails.browser.test.mjs tests\\hotelConversion.browser.test.mjs tests\\packageDealDetails.browser.test.mjs tests\\packageDealCheckout.browser.test.mjs tests\\dealBusinessDate.browser.test.mjs tests\\flightBusinessDate.browser.test.mjs tests\\flightDealCheckout.browser.test.mjs tests\\homepageOffers.browser.test.mjs tests\\blog.browser.test.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.1",
     "airport-timezone": "^1.1.1",
+    "dompurify": "^3.5.0",
     "i18n-iso-countries": "^7.14.0",
     "libphonenumber-js": "^1.13.7",
     "lucide-react": "^1.21.0",

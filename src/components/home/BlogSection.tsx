@@ -2,10 +2,14 @@ import React, { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { Calendar, User, ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { imageFallbacks } from '../../utils/imageFallbacks';
-import { blogArticles } from '../../data/blogArticles';
+import { loadBlogPosts, publishedBlogPosts } from '../../services/blogStore';
+import { safeBlogImageUrl } from '../../utils/sanitizeBlog';
 
 const BlogSection: React.FC = () => {
   const scrollRef = useRef<HTMLDivElement>(null);
+  let blogArticles;
+  try { blogArticles = publishedBlogPosts(loadBlogPosts(localStorage)); }
+  catch (error) { return <section className="p-6"><p role="alert">{error instanceof Error ? error.message : 'Unable to load articles.'}</p></section>; }
 
   const scroll = (direction: 'left' | 'right') => {
     if (scrollRef.current) {
@@ -48,8 +52,8 @@ const BlogSection: React.FC = () => {
             <div key={post.id} className="relative bg-slate-50 rounded-2xl border border-slate-100 overflow-hidden group hover:shadow-lg transition-all duration-300 snap-start shrink-0 w-[85vw] sm:w-[45vw] lg:w-[calc(33.333%-1rem)]">
               <div className="h-56 overflow-hidden relative">
                 <img
-                  src={post.image}
-                  alt={post.title}
+                  src={safeBlogImageUrl(post.coverImage) || imageFallbacks.blog}
+                  alt={post.coverAlt}
                   onError={(event) => {
                     event.currentTarget.src = imageFallbacks.blog;
                   }}
@@ -61,22 +65,23 @@ const BlogSection: React.FC = () => {
               </div>
               <div className="p-6 md:p-8 flex flex-col h-[calc(100%-14rem)]">
                 <div className="flex items-center space-x-4 text-xs font-medium text-slate-400 mb-4">
-                  <div className="flex items-center"><Calendar className="w-3.5 h-3.5 mr-1.5" /> {post.date}</div>
+                  <div className="flex items-center"><Calendar className="w-3.5 h-3.5 mr-1.5" /> {post.publishDate}</div>
                   <div className="flex items-center"><User className="w-3.5 h-3.5 mr-1.5" /> {post.author}</div>
                 </div>
                 <h3 className="text-xl font-bold text-blue-950 mb-3 leading-snug group-hover:text-amber-500 transition-colors line-clamp-2">
-                  <Link to={`/blog/${post.slug}`} className="after:absolute after:inset-0 after:content-['']">{post.title}</Link>
+                  <Link to={`/blog/${encodeURIComponent(post.slug)}`} className="after:absolute after:inset-0 after:content-['']">{post.title}</Link>
                 </h3>
                 <p className="text-slate-500 text-sm leading-relaxed mb-6 line-clamp-3 flex-grow">
                   {post.excerpt}
                 </p>
-                <Link to={`/blog/${post.slug}`} className="inline-flex items-center text-sm font-bold text-blue-900 hover:text-amber-500 transition-colors mt-auto">
+                <Link to={`/blog/${encodeURIComponent(post.slug)}`} className="inline-flex items-center text-sm font-bold text-blue-900 hover:text-amber-500 transition-colors mt-auto">
                   Read More <ArrowRight className="w-4 h-4 ml-1.5" />
                 </Link>
               </div>
             </div>
           ))}
         </div>
+        {!blogArticles.length && <p role="status">No published articles yet.</p>}
       </div>
     </section>
   );
