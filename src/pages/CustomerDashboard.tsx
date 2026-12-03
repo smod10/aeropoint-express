@@ -128,6 +128,7 @@ const CustomerDashboard: React.FC = () => {
     if (status === 'Confirmed') return 'bg-emerald-50 text-emerald-800';
     if (status === 'Action required') return 'bg-amber-50 text-amber-800';
     if (status === 'Refund in progress') return 'bg-sky-50 text-sky-800';
+    if (status === 'Completed') return 'bg-slate-100 text-slate-700';
     return 'bg-slate-100 text-slate-700';
   };
 

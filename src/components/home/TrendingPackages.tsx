@@ -41,6 +41,10 @@ const TrendingPackages: React.FC = () => {
 
   return (
     <section className="py-20 bg-blue-950 px-4 sm:px-6 lg:px-8 overflow-hidden">
+      <style>{`
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+      `}</style>
       <div className="max-w-7xl mx-auto">
         <div className="mb-8">
           <div className="text-left">
@@ -78,7 +82,7 @@ const TrendingPackages: React.FC = () => {
         {error ? <p role="status" className="text-blue-100">Offers are temporarily unavailable.</p> :
           !offers ? <p role="status" className="text-blue-100">Loading offers…</p> :
           !cards.length ? <p role="status" className="text-blue-100">No offers are currently available.</p> :
-          <div className="flex gap-5 pb-6 pt-3" aria-live="polite">
+          <div className="flex gap-5 pb-6 pt-3 overflow-x-auto hide-scrollbar scroll-smooth" aria-live="polite">
             {cards.slice(first, first + visible).map(offer => (
               <Link key={offer.id} to={offer.href} aria-label={`View ${offer.title} ${activeCategory === 'packages' ? 'tour details' : 'offer'}`}
                 className="bg-white rounded-2xl overflow-hidden shadow-2xl group flex flex-col shrink-0 w-full sm:w-[calc(50%-0.625rem)] lg:w-[calc(25%-0.9375rem)] transform transition duration-300 hover:-translate-y-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400">
