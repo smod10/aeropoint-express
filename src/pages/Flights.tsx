@@ -38,14 +38,14 @@ const Flights: React.FC = () => {
   const navigate = useNavigate();
   // Added 2 extra items (10 total) so the slider has overflow to scroll to on desktop (where 8 are visible at once).
   const flightDeals = [
-    { from: 'Lagos (LOS)', to: 'London (LHR)', price: '₦1,250,000', type: 'Return', airline: 'Virgin Atlantic', img: 'https://images.unsplash.com/photo-1513635269975-5969336cd1f7?w=800&q=80' },
+    { from: 'Lagos (LOS)', to: 'London (LHR)', price: '₦1,250,000', type: 'Return', airline: 'Virgin Atlantic', img: '/images/owner/Tour%20packages/pexels-anugrahajaylohiya-723240.webp' },
     { from: 'Abuja (ABV)', to: 'Dubai (DXB)', price: '₦850,000', type: 'Return', airline: 'Emirates', img: 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?w=800&q=80' },
     { from: 'Lagos (LOS)', to: 'New York (JFK)', price: '₦1,650,000', type: 'Return', airline: 'Delta', img: 'https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?w=800&q=80' },
     { from: 'Kano (KAN)', to: 'Jeddah (JED)', price: '₦750,000', type: 'Return', airline: 'Saudi Airlines', img: 'https://images.unsplash.com/photo-1591604129939-f1efa4d9f7fa?w=800&q=80' },
     { from: 'Port Harcourt (PHC)', to: 'Paris (CDG)', price: '₦1,550,000', type: 'Return', airline: 'Air France', img: 'https://images.unsplash.com/photo-1502602898657-3e91760cbb34?w=800&q=80' },
     { from: 'Lagos (LOS)', to: 'Johannesburg (JNB)', price: '₦950,000', type: 'Return', airline: 'South African', img: 'https://images.unsplash.com/photo-1580060839134-75a5edca2e99?w=800&q=80' },
-    { from: 'Abuja (ABV)', to: 'Doha (DOH)', price: '₦1,100,000', type: 'Return', airline: 'Qatar Airways', img: 'https://images.unsplash.com/photo-1549449339-1bc0b533e458?w=800&q=80' },
-    { from: 'Lagos (LOS)', to: 'Toronto (YYZ)', price: '₦1,850,000', type: 'Return', airline: 'Air Canada', img: 'https://images.unsplash.com/photo-1503932824905-2eab21711718?w=800&q=80' },
+    { from: 'Abuja (ABV)', to: 'Doha (DOH)', price: '₦1,100,000', type: 'Return', airline: 'Qatar Airways', img: '/images/owner/Tour%20packages/pexels-anugrahajaylohiya-723240.webp' },
+    { from: 'Lagos (LOS)', to: 'Toronto (YYZ)', price: '₦1,850,000', type: 'Return', airline: 'Air Canada', img: '/images/owner/Tour%20packages/pexels-anugrahajaylohiya-723240.webp' },
     { from: 'Accra (ACC)', to: 'London (LHR)', price: '₦1,150,000', type: 'Return', airline: 'British Airways', img: 'https://images.unsplash.com/photo-1520939817895-060bdaf4fe1b?w=800&q=80' },
     { from: 'Nairobi (NBO)', to: 'Dubai (DXB)', price: '₦750,000', type: 'Return', airline: 'Kenya Airways', img: 'https://images.unsplash.com/photo-1518684079-3c830dcef090?w=800&q=80' },
   ];
@@ -158,6 +158,9 @@ const Flights: React.FC = () => {
                 <img
                   src={deal.img}
                   alt={`${deal.from} to ${deal.to}`}
+                  loading="lazy"
+                  width="1200"
+                  height="800"
                   onError={(event) => {
                     event.currentTarget.src = imageFallbacks.flight;
                   }}

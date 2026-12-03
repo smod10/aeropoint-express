@@ -54,6 +54,9 @@ const BlogSection: React.FC = () => {
                 <img
                   src={safeBlogImageUrl(post.coverImage) || imageFallbacks.blog}
                   alt={post.coverAlt}
+                  loading="lazy"
+                  width="1200"
+                  height="800"
                   onError={(event) => {
                     event.currentTarget.src = imageFallbacks.blog;
                   }}

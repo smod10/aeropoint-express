@@ -49,6 +49,9 @@ const HotelDetails: React.FC = () => {
             <img
               src={hotel.image}
               alt={hotel.name}
+              loading="lazy"
+              width="1200"
+              height="800"
               onError={(event) => {
                 event.currentTarget.src = imageFallbacks.hotel;
               }}
@@ -61,6 +64,9 @@ const HotelDetails: React.FC = () => {
                 <img
                   src={img}
                   alt={`${hotel.name} gallery ${i + 1}`}
+                  loading="lazy"
+                  width="1200"
+                  height="800"
                   onError={(event) => {
                     event.currentTarget.src = imageFallbacks.hotel;
                   }}

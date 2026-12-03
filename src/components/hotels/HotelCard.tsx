@@ -29,7 +29,10 @@ const HotelCard: React.FC<HotelCardProps> = ({
       <div className="w-full md:w-1/3 lg:w-1/4 h-56 md:h-auto relative shrink-0">
         <img
           src={image}
-          alt={name}
+          alt=""
+          loading="lazy"
+          width="1200"
+          height="800"
           onError={(event) => {
             event.currentTarget.src = imageFallbacks.hotel;
           }}

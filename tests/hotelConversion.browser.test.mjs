@@ -89,7 +89,7 @@ test('hotel landing, search filters, homepage and legacy links use deal flow', a
     await page.goto(`${base}/hotels/checkout`, { waitUntil: 'domcontentloaded' });
     await page.getByText('Choose your dates and guests to find a hotel.').waitFor();
     await page.goto(base, { waitUntil: 'domcontentloaded' });
-    await page.getByRole('tab', { name: 'Hotels' }).click();
+    await page.getByRole('button', { name: 'Stays', exact: true }).click();
     assert.match(await page.getByRole('link', { name: 'View Mayfair City Break offer' }).getAttribute('href'), /^\/hotels\/deals\/hotel-london\?/);
     assert.equal(await page.getByRole('link', { name: 'View The Ritz London offer' }).count(), 0);
     await context.close();

@@ -33,7 +33,7 @@ const baseVisaCountryOptions: VisaCountryOption[] = [
     validity: '6 Months or more',
     serviceFee: 'From NGN 150,000',
     embassyFeeNote: 'Paid separately based on visa class.',
-    image: 'https://images.unsplash.com/photo-1513635269975-5969336cd1f7?w=800&q=80',
+    image: '/images/owner/Tour%20packages/pexels-mzynasx-39075595.webp',
     popular: true,
   },
   {
@@ -57,7 +57,7 @@ const baseVisaCountryOptions: VisaCountryOption[] = [
     validity: 'Up to passport expiry',
     serviceFee: 'From NGN 180,000',
     embassyFeeNote: 'Biometrics and VAC fees apply.',
-    image: 'https://images.unsplash.com/photo-1503932824905-2eab21711718?w=800&q=80',
+    image: '/images/owner/Tour%20packages/pexels-mzynasx-39075595.webp',
     popular: true,
   },
   {
@@ -125,7 +125,7 @@ const baseVisaCountryOptions: VisaCountryOption[] = [
     validity: 'Up to 90 days per 180 days',
     serviceFee: 'From NGN 180,000',
     embassyFeeNote: 'Embassy and appointment center fees apply.',
-    image: 'https://images.unsplash.com/photo-1454006639960-1f161357d7f6?w=800&q=80',
+    image: '/images/owner/Tour%20packages/pexels-mzynasx-39075595.webp',
   },
   {
     code: 'CH',
@@ -170,7 +170,7 @@ const baseVisaCountryOptions: VisaCountryOption[] = [
     validity: '30 Days',
     serviceFee: 'From NGN 120,000',
     embassyFeeNote: 'Embassy fee varies by entry type.',
-    image: 'https://images.unsplash.com/photo-1539650116574-75c0c6d0f6f8?w=800&q=80',
+    image: '/images/owner/Tour%20packages/pexels-mzynasx-39075595.webp',
   },
   {
     code: 'MA',
@@ -237,7 +237,7 @@ const baseVisaCountryOptions: VisaCountryOption[] = [
     validity: 'Up to 30 Days',
     serviceFee: 'From NGN 90,000',
     embassyFeeNote: 'Government processing fee applies.',
-    image: 'https://images.unsplash.com/photo-1571585007114-f46f6fb6426d?w=800&q=80',
+    image: '/images/owner/Tour%20packages/pexels-mzynasx-39075595.webp',
   },
   {
     code: 'QA',
@@ -457,7 +457,7 @@ const baseVisaCountryOptions: VisaCountryOption[] = [
     validity: 'Up to 90 Days',
     serviceFee: 'From NGN 160,000',
     embassyFeeNote: 'Visa issuance fee may apply at approval.',
-    image: 'https://images.unsplash.com/photo-1531138079547-3d11d3f7e0f8?w=800&q=80',
+    image: '/images/owner/Tour%20packages/pexels-mzynasx-39075595.webp',
   },
   {
     code: 'MU',
@@ -479,7 +479,7 @@ const baseVisaCountryOptions: VisaCountryOption[] = [
     validity: '30 Days on entry',
     serviceFee: 'From NGN 100,000',
     embassyFeeNote: 'Travel authorisation charges may apply.',
-    image: 'https://images.unsplash.com/photo-1586861256632-f8d8f17c2b4c?w=800&q=80',
+    image: '/images/owner/Tour%20packages/pexels-mzynasx-39075595.webp',
   },
   {
     code: 'AT',
@@ -490,7 +490,7 @@ const baseVisaCountryOptions: VisaCountryOption[] = [
     validity: 'Up to 90 days per 180 days',
     serviceFee: 'From NGN 180,000',
     embassyFeeNote: 'VFS and embassy charges are separate.',
-    image: 'https://images.unsplash.com/photo-1516550893885-985ae74b3c3e?w=800&q=80',
+    image: '/images/owner/Tour%20packages/pexels-mzynasx-39075595.webp',
   },
   {
     code: 'PT',
@@ -523,7 +523,7 @@ const baseVisaCountryOptions: VisaCountryOption[] = [
     validity: 'Up to 90 Days',
     serviceFee: 'From NGN 160,000',
     embassyFeeNote: 'Consular fees differ by entry count.',
-    image: 'https://images.unsplash.com/photo-1581974206967-9384dbaa32b3?w=800&q=80',
+    image: '/images/owner/Tour%20packages/pexels-mzynasx-39075595.webp',
   },
   {
     code: 'PL',

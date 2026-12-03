@@ -269,6 +269,9 @@ const VisaApplication: React.FC = () => {
               <img
                 src={destinationDetails.image}
                 alt={destinationDetails.country}
+                loading="lazy"
+                width="1200"
+                height="800"
                 onError={(event) => {
                   event.currentTarget.src = imageFallbacks.visa;
                 }}

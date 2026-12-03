@@ -69,7 +69,8 @@ function DealDetails({ deal }: { deal: PackageDeal }) {
 
   return <main className="mx-auto max-w-6xl space-y-6 px-4 py-28">
     <div><p className="font-bold text-amber-700">Special offer</p><h1 className="text-3xl font-bold text-blue-950">{deal.title}</h1>{deal.destination && <p>{deal.destination}</p>}{deal.durationDays !== undefined && <p>{deal.durationDays} days{deal.durationNights !== undefined && ` · ${deal.durationNights} nights`}</p>}</div>
-    {deal.photos.length > 0 && <div className="flex snap-x gap-3 overflow-x-auto">{deal.photos.map(photo => <img className="h-56 w-80 max-w-full shrink-0 snap-start rounded-xl object-cover" key={photo.id} src={photo.src} alt={photo.alt} />)}</div>}
+    {deal.photos.length > 0 && <div className="flex snap-x gap-3 overflow-x-auto">{deal.photos.map(photo => <img className="h-56 w-80 max-w-full shrink-0 snap-start rounded-xl object-cover" key={photo.id} src={photo.src} alt={photo.alt} loading="lazy" width="1200" height="800" />)}</div>}
+    {deal.isSeed && <p className="text-xs text-slate-500">Photos are illustrative and may not show this destination.</p>}
     {deal.description && <p>{deal.description}</p>}
     {deal.itinerary.length > 0 && <section><h2 className="text-xl font-bold">Itinerary</h2><ol className="mt-2 space-y-2">{deal.itinerary.map(day => <li key={day.id}><strong>Day {day.day}: {day.title}</strong><p>{day.description}</p></li>)}</ol></section>}
     {deal.inclusions.length > 0 && <section><h2 className="text-xl font-bold">Included</h2><p>{deal.inclusions.join(' · ')}</p></section>}

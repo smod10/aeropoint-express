@@ -199,7 +199,7 @@ const Packages: React.FC = () => {
               const href = `/packages/deals/${encodeURIComponent(deal.id)}?${packageSelectionParams(deal, selection)}`;
               return <div key={deal.id} className="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-200 group flex flex-col h-full transform transition duration-300 hover:-translate-y-1 hover:shadow-xl">
                 <div className="relative h-56 overflow-hidden shrink-0">
-                  <img src={deal.photos.find(photo => photo.id === deal.coverPhotoId)?.src || '/images/deal-placeholder.svg'} alt="" className="absolute inset-0 w-full h-full object-cover" />
+                  <img src={deal.photos.find(photo => photo.id === deal.coverPhotoId)?.src || '/images/deal-placeholder.svg'} alt="" loading="lazy" width="1200" height="800" className="absolute inset-0 w-full h-full object-cover" />
                   <div className="absolute inset-0 bg-gradient-to-t from-blue-950/80 via-transparent to-transparent" />
                   <div className="absolute top-4 right-4 bg-amber-500 text-slate-900 text-xs font-bold px-3 py-1.5 rounded-full uppercase">Special offer</div>
                   <div className="absolute bottom-4 left-4 text-white"><h3 className="text-xl font-bold">{deal.title}</h3><div className="flex items-center text-sm mt-1"><MapPin className="w-3.5 h-3.5 mr-1" />{deal.destination}</div></div>
@@ -221,6 +221,9 @@ const Packages: React.FC = () => {
                   <img
                     src={pkg.image}
                     alt={pkg.title}
+                    loading="lazy"
+                    width="1200"
+                    height="800"
                     onError={(event) => {
                       event.currentTarget.src = imageFallbacks.package;
                     }}

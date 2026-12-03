@@ -80,6 +80,9 @@ const Umrah: React.FC = () => {
                 <img
                   src={pkg.image}
                   alt={pkg.title}
+                  loading="lazy"
+                  width="1200"
+                  height="800"
                   onError={(event) => {
                     event.currentTarget.src = imageFallbacks.package;
                   }}

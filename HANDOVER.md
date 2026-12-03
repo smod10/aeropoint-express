@@ -1,12 +1,19 @@
 # Airline deals: back-end handover
 
+## Customer image and layout restoration
+
+- Deal photos are illustrative owner-supplied assets, not verified images of the named properties or destinations. Licence confirmation is outstanding; see `ASSETS.md`. The original photographs are backed up at `C:\Users\USER\Desktop\aeropoint-image-originals`.
+- The customer and admin seed definitions and optimized image files are shared. Generate WebPs in the customer repository, then run `node scripts/copy-deal-seeds.mjs --from-customer-images` from the admin repository. The copy script also supports the existing admin-to-customer direction.
+- Saved local deal edits take precedence over updated seed records and are never overwritten. Existing browsers with saved seed overrides must reset local deal data to see the new seed pictures. There is no reset button: after backing up any needed local edits, remove only `aeropoint-airline-deals-v1`, `aeropoint-hotel-deals`, and `aeropoint-package-deals` from the affected origin's browser localStorage and reload. This discards saved edits, custom records and deleted-seed choices for those keys; repeat separately for each app origin.
+- Broken historical image URLs and the photo-host checks are recorded in `docs/image-reference-audit.md`. Hotel comparison screenshots are in `docs/screens`.
+
 ## 1. What this is
 
 There are two React apps: the customer website (`aeropoint-express`) and the admin dashboard (`aeropoint-admin`). This handover covers airline deals and the flight-booking flow, not every demo feature in either app.
 
 The admin can create, edit, duplicate, pause and activate deals, preview journeys and manage locally stored deal-booking ticketing details. The customer app can show its own sample deals mixed with sample normal flights, display deal segments and show a simulated “Pending ticketing” confirmation. These are separate demos: a deal created in the admin does not appear on the customer site, and a customer demo booking does not appear in the admin.
 
-There is no shared back end for this flow: no shared deals or bookings, real inventory, seat holds, server price checks, verified payment, ticket issuance or refunds. The homepage flight-offers slider is static, not connected to admin featured deals. Some other parts of the apps have API clients; do not assume those are a working airline-deals back end.
+There is no shared back end for this flow: no shared deals or bookings, real inventory, seat holds, server price checks, verified payment, ticket issuance or refunds. The homepage offers use the customer app's local deal data, not live admin deals. Some other parts of the apps have API clients; do not assume those are a working airline-deals back end.
 
 ## 2. What the back end must replace
 
@@ -22,7 +29,7 @@ Paths below are relative to the named app. Ordinary temporary UI state, such as 
 | Admin `src/data/airports.ts`, `src/data/airlines.ts`, `src/pages/Flights/AirportsList.tsx`, `AirlinesList.tsx` | Static and locally imported airport/airline options used by the deal editor. | Authoritative airport, time-zone and airline reference data available to server validation and search. |
 | Admin `src/utils/accountAccess.ts` | Role and actor ID come from localStorage; the default role is `super_admin`. | Real server-verified login, user identity and role permissions; never trust these browser values. |
 | Customer `src/data/airlineDeals.ts`, `src/utils/dealFlightAdapter.ts`, `src/pages/FlightSearchResults.tsx` | Local deal fixtures and client-side filtering/formatting; hardcoded normal flights, default route, date carousel and other display values. | Search API using the submitted criteria, joining eligible shared deals with actual supplier flight results; authoritative prices and availability. Keep any UI-only formatting at the display boundary. |
-| Customer `src/components/home/TrendingPackages.tsx` | Static `flightOffers`, images and indicative prices, unrelated to admin featured flags. | Featured-deals API and hosted images, ordered by `displayOrder`. Keep unrelated package/hotel offers separate. |
+| Customer `src/components/home/TrendingPackages.tsx` | Eligible customer-local flight, hotel and package deals, with arrow navigation; not connected to admin data. | Featured-deals API and hosted images, ordered by `displayOrder`. |
 | Customer `src/components/BookingWidget/AirportInput.tsx`, `FlightsForm.tsx`, `src/components/FlightDetailsModal.tsx`, `src/pages/FlightCheckout.tsx` | Airport choices are static; search and selected-flight details are passed in React Router state; checkout has demo price defaults, a fixed coupon discount and a simulated payment reference held in component memory. Traveler inputs are not submitted as a booking. | Use authoritative airport/city lookup, retrieve the selected deal and current quote, submit validated passengers/contact details, and use server-managed holds, payment and persistent booking status. Do not treat router state or the demo coupon as authority. |
 | Customer `src/components/PaystackPayment.tsx` | Browser Paystack callback shows a reference pending verification; it does not create or verify a booking. | Server-created payment and verified provider notification/status; show the server's booking and payment state. |
 | Customer `src/data/customerBookings.ts`, `src/pages/CustomerDashboard.tsx`, `BookingDetails.tsx`, `BalancePayment.tsx` | Static customer booking fixtures, selected using an email from sessionStorage. | Authenticated customer booking list/detail and payment status from the server, with an agreed secure guest-access flow. |

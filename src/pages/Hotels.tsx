@@ -64,7 +64,7 @@ const Hotels: React.FC = () => {
 
       {/* Page Header */}
       <div className="bg-blue-950 pt-32 pb-24 px-4 sm:px-6 lg:px-8 text-center relative overflow-hidden">
-        <div className="absolute inset-0 opacity-20 bg-[url('https://images.unsplash.com/photo-1542314831-c6a4d142104d?w=2000&q=80')] bg-cover bg-center"></div>
+        <div className="absolute inset-0 opacity-20 bg-[url('/images/owner/Hotels/fronts/pexels-introspectivedsgn-4135619.webp')] bg-cover bg-center"></div>
         <div className="relative z-10 max-w-3xl mx-auto">
           <h1 className="text-3xl md:text-5xl font-extrabold text-white mb-4 tracking-tight">Find Your Perfect Hotel</h1>
           <p className="text-blue-200 text-lg">Compare hotels, resorts, and villas worldwide.</p>
@@ -129,7 +129,10 @@ const Hotels: React.FC = () => {
               <div className="h-56 overflow-hidden relative">
                 <img
                   src={match.deal.hotel.photos.find(photo => photo.id === match.deal.hotel.coverPhotoId)?.src}
-                  alt={match.deal.hotel.name}
+                  alt={match.deal.hotel.photos.find(photo => photo.id === match.deal.hotel.coverPhotoId)?.alt ?? ''}
+                  loading="lazy"
+                  width="1200"
+                  height="800"
                   onError={(event) => {
                     event.currentTarget.src = imageFallbacks.hotel;
                   }}

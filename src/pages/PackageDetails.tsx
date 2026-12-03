@@ -55,6 +55,9 @@ const PackageDetails: React.FC = () => {
             <img
               src={pkg.image}
               alt={pkg.title}
+              loading="lazy"
+              width="1200"
+              height="800"
               onError={(event) => {
                 event.currentTarget.src = imageFallbacks.package;
               }}
@@ -67,6 +70,9 @@ const PackageDetails: React.FC = () => {
                 <img
                   src={img}
                   alt={`${pkg.title} gallery ${i + 1}`}
+                  loading="lazy"
+                  width="1200"
+                  height="800"
                   onError={(event) => {
                     event.currentTarget.src = imageFallbacks.package;
                   }}

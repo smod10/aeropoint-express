@@ -52,7 +52,7 @@ const Article: React.FC<{ article: BlogPostModel }> = ({ article }) => {
         </div>
       </header>
       <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-        <img src={safeBlogImageUrl(article.coverImage) || imageFallbacks.blog} alt={article.coverAlt} onError={(event) => { event.currentTarget.src = imageFallbacks.blog; }} className="-mt-2 aspect-[16/8] w-full rounded-lg object-cover shadow-sm" />
+        <img src={safeBlogImageUrl(article.coverImage) || imageFallbacks.blog} alt={article.coverAlt} loading="lazy" width="1200" height="600" onError={(event) => { event.currentTarget.src = imageFallbacks.blog; }} className="-mt-2 aspect-[16/8] w-full rounded-lg object-cover shadow-sm" />
         <div className="mx-auto max-w-3xl py-10">
           <div className="space-y-6 text-base leading-8 text-slate-700" dangerouslySetInnerHTML={{ __html: sanitizeBlogBody(article.body) }} />
           <div className="mt-10 border-t border-slate-200 pt-6">

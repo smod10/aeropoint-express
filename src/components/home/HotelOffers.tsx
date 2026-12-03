@@ -25,7 +25,7 @@ export default function HotelOffers() {
     <h2 className="mb-5 text-2xl font-extrabold text-blue-950">Hotel offers</h2>
     <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3">
       {offers.map(match => <article key={match.deal.id} className="w-72 shrink-0 snap-start overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm sm:w-80">
-        <img className="h-40 w-full object-cover" src={match.deal.hotel.photos.find(photo => photo.id === match.deal.hotel.coverPhotoId)?.src} alt={match.deal.hotel.name} />
+        <img className="h-40 w-full object-cover" src={match.deal.hotel.photos.find(photo => photo.id === match.deal.hotel.coverPhotoId)?.src} alt={match.deal.hotel.photos.find(photo => photo.id === match.deal.hotel.coverPhotoId)?.alt ?? ''} loading="lazy" width="1200" height="800" />
         <div className="space-y-2 p-4"><h3 className="font-bold text-blue-950">{match.deal.hotel.name}</h3><p className="text-sm text-slate-600">{match.deal.title}</p>
           <p className="text-sm font-bold">Example: {formatHotelMoney(match.deal.currency, hotelPricePerRoomNight(match))} / room / night</p>
           <button className="rounded-lg bg-amber-500 px-4 py-2 font-bold text-blue-950" onClick={() => navigate(hotelMatchUrl(match))}>Book now</button>

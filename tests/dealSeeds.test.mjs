@@ -24,9 +24,9 @@ test('canonical copies resolve identically and referenced assets have identical 
   assert.deepEqual(a.resolveDealSeeds(fixed), b.resolveDealSeeds(fixed));
   const refs = new Set([...seeds.airlines.map(deal => deal.image), ...seeds.hotels.flatMap(deal => deal.hotel.photos.map(photo => photo.src)), ...seeds.packages.flatMap(deal => deal.photos.map(photo => photo.src))]);
   for (const ref of refs) {
-    assert.match(ref, /^\/images\/[^/]+$/);
+    assert.match(ref, /^\/images\/owner\/[^?]+\.webp$/);
     const hash = data => createHash('sha256').update(data).digest('hex');
-    assert.equal(hash(await readFile(path.join(admin, 'public', ref.slice(1)))), hash(await readFile(path.join(customer, 'public', ref.slice(1)))));
+    assert.equal(hash(await readFile(path.join(admin, 'public', decodeURIComponent(ref.slice(1))))), hash(await readFile(path.join(customer, 'public', decodeURIComponent(ref.slice(1))))));
   }
 });
 

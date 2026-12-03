@@ -127,9 +127,37 @@ function Checkout({ deal }: { deal: HotelDeal }) {
     navigate(`/hotels/deal-confirmation/${booking.id}`, { replace: true });
   }
 
-  return <main className="mx-auto max-w-3xl space-y-5 px-4 py-28">
-    <h1 className="text-3xl font-bold text-blue-950">Hotel deal checkout</h1>
-    <section className="rounded-xl border bg-white p-5">
+  const cover = deal.hotel.photos.find(photo => photo.id === deal.hotel.coverPhotoId) ?? deal.hotel.photos[0];
+  return <main className="bg-slate-50 min-h-screen pt-24 pb-20">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div className="mb-10 text-center"><h1 className="text-3xl font-extrabold text-blue-950 mb-6">Hotel deal checkout</h1></div>
+    <div className="flex flex-col lg:flex-row gap-8 mt-16">
+    <div className="w-full lg:w-2/3 space-y-6">
+    <p className="rounded-lg bg-blue-50 p-4 text-sm">No payment is taken; this booking exists only until this page is reloaded or closed.</p>
+    {quote && <form onSubmit={submit} className="space-y-6">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="bg-slate-100 px-6 py-4 border-b border-slate-200"><h2 className="font-bold text-slate-800 text-lg">Primary Guest Details</h2></div>
+        <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+          <label className="block font-semibold">Guest name<input required value={name} onChange={event => setName(event.target.value)} className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3.5" /></label>
+          <label className="block font-semibold">Email<input required type="email" value={email} onChange={event => setEmail(event.target.value)} className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3.5" /></label>
+          <label className="block font-semibold">Phone<input required type="tel" value={phone} onChange={event => setPhone(event.target.value)} className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3.5" /></label>
+        </div>
+      </div>
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+        <label className="block font-semibold">Special requests (optional)<textarea maxLength={500} value={specialRequests} onChange={event => setSpecialRequests(event.target.value)} className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3" /></label>
+        <p className="text-sm text-slate-600">Requests are subject to hotel confirmation. {specialRequests.length}/500 characters.</p>
+      </div>
+      <button disabled={submitting} className="rounded-xl bg-amber-500 px-8 py-3.5 font-bold disabled:cursor-not-allowed disabled:opacity-50">{submitting ? 'Submitting…' : 'Submit booking'}</button>
+    </form>}
+    </div>
+    <aside className="w-full lg:w-1/3">
+    <section className="bg-white rounded-2xl border border-slate-200 shadow-sm sticky top-24 overflow-hidden">
+      {cover && <div className="h-32 relative">
+        <img src={cover.src} alt={cover.alt} loading="lazy" width="1200" height="800" className="absolute inset-0 w-full h-full object-cover" />
+        <div className="absolute inset-0 bg-gradient-to-t from-blue-950/80 to-transparent" />
+        <div className="absolute bottom-4 left-4 text-white"><h2 className="font-bold text-xl leading-tight">{deal.hotel.name}</h2><p className="text-xs text-blue-200 mt-1">{deal.hotel.location}</p></div>
+      </div>}
+      <div className="p-6 bg-slate-50">
       <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-xl font-bold">Your stay</h2><Link className="font-semibold text-blue-900 underline" to={changeUrl}>Change</Link></div>
       <div aria-live="polite" aria-atomic="true" className="mt-3">{failure && <p className="text-red-700">{failure}</p>}</div>
       {quote && <div className="mt-3 space-y-2">
@@ -143,16 +171,11 @@ function Checkout({ deal }: { deal: HotelDeal }) {
         <p className="font-bold">Total: {formatHotelMoney(snapshot.currency, quote.total - coupon.discount)}</p>
         <p className="text-sm">{snapshot.taxesAndFeesIncluded ? 'Taxes and fees included' : 'Taxes and fees not included'}</p>
       </div>}
+      {quote && <CouponBox coupon={coupon} />}
+      </div>
     </section>
-    {quote && <CouponBox coupon={coupon} />}
-    <p className="rounded-lg bg-blue-50 p-4 text-sm">No payment is taken; this booking exists only until this page is reloaded or closed.</p>
-    {quote && <form onSubmit={submit} className="space-y-4 rounded-xl border bg-white p-6">
-      <label className="block font-semibold">Guest name<input required value={name} onChange={event => setName(event.target.value)} className="mt-1 w-full rounded border p-3" /></label>
-      <label className="block font-semibold">Email<input required type="email" value={email} onChange={event => setEmail(event.target.value)} className="mt-1 w-full rounded border p-3" /></label>
-      <label className="block font-semibold">Phone<input required type="tel" value={phone} onChange={event => setPhone(event.target.value)} className="mt-1 w-full rounded border p-3" /></label>
-      <label className="block font-semibold">Special requests (optional)<textarea maxLength={500} value={specialRequests} onChange={event => setSpecialRequests(event.target.value)} className="mt-1 w-full rounded border p-3" /></label>
-      <p className="text-sm text-slate-600">Requests are subject to hotel confirmation. {specialRequests.length}/500 characters.</p>
-      <button disabled={submitting} className="rounded-lg bg-amber-500 px-5 py-3 font-bold disabled:cursor-not-allowed disabled:opacity-50">{submitting ? 'Submitting…' : 'Submit booking'}</button>
-    </form>}
+    </aside>
+    </div>
+    </div>
   </main>;
 }

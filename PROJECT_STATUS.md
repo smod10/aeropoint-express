@@ -1,5 +1,10 @@
 # Aeropoint: project status
 
+## Customer restoration
+- Restored the pre-deals offers presentation and hotel-page visual structure while retaining customer-local deal selection and checkout behavior.
+- Owner-supplied photos are illustrative; licence confirmation remains outstanding. Optimized photos and the failed historical image references are documented in `ASSETS.md` and `docs/image-reference-audit.md`.
+- Customer and admin share byte-identical seed images; see `HANDOVER.md` for the copy and local-data reset steps.
+
 ## What we're building
 A flight booking platform with a customer website (React, repo: C:\Users\USER\Desktop\aeropoint-express) and an admin dashboard (React, path: C:\Users\USER\Desktop\aeropoint-admin). Flights come from GDS/API modules (Amadeus, AirGateway). There is no back end yet. This work is front end only, to check the two apps line up and to prepare a handover for a back end developer.
 

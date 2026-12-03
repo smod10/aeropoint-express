@@ -36,7 +36,7 @@ const Blog: React.FC = () => {
           {visibleArticles.map((article) => (
             <article key={article.id} className="group relative flex flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm transition hover:shadow-md">
               <Link to={`/blog/${encodeURIComponent(article.slug)}`} className="relative block aspect-[16/10] overflow-hidden" aria-label={`Read ${article.title}`}>
-                <img src={safeBlogImageUrl(article.coverImage) || imageFallbacks.blog} alt={article.coverAlt} onError={(event) => { event.currentTarget.src = imageFallbacks.blog; }} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                <img src={safeBlogImageUrl(article.coverImage) || imageFallbacks.blog} alt={article.coverAlt} loading="lazy" width="1200" height="800" onError={(event) => { event.currentTarget.src = imageFallbacks.blog; }} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
                 <span className="absolute left-4 top-4 rounded bg-white px-3 py-1 text-xs font-bold uppercase text-blue-900">{article.category}</span>
               </Link>
               <div className="flex flex-1 flex-col p-5">

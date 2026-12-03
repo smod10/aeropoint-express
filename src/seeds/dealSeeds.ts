@@ -1,9 +1,13 @@
 import type { AirlineDeal, DealSegment } from '../types/airlineDeal';
 import type { HotelDeal, HotelDealRate } from '../services/hotelDealsService';
 import type { PackageDeal, PackageSharing } from '../utils/packageDealPricing';
+import ownerImages from '../assets/owner-images.json';
 
 type Seed<T> = T & { isSeed: true };
-const image = '/images/deal-placeholder.svg';
+const hotelFronts = ownerImages.filter(item => item.original.startsWith('Hotels/fronts/'));
+const hotelRooms = ownerImages.filter(item => item.original.startsWith('Hotels/rooms/'));
+const hotelLobbies = ownerImages.filter(item => item.original.startsWith('Hotels/lobby/'));
+const travelImages = ownerImages.filter(item => item.original.startsWith('Tour packages/'));
 const days = [0, 1, 2, 3, 4, 5, 6];
 const notes = "Placeholder terms for seed data. Replace with the airline's actual conditions.";
 
@@ -64,7 +68,11 @@ function hotelRates(base: number): HotelDealRate[] {
 function hotels(today: string): Seed<HotelDeal>[] {
   return hotelRecipes.map(([id, name, location, title, rate, dealType, inclusion], index) => ({
     id, isSeed: true, title, description: `${title} at ${name}.`,
-    hotel: { name, location, starRating: 4, description: `A stay in ${location}.`, amenities: ['Wi-Fi', ...(inclusion === 'Pool access' ? ['Pool'] : inclusion === 'Gym access' ? ['Gym'] : [])], photos: [{ id: 'cover', src: image, alt: 'Neutral landscape placeholder' }], coverPhotoId: 'cover', checkInTime: '15:00', checkOutTime: '11:00', houseRules: '' },
+    hotel: { name, location, starRating: 4, description: `A stay in ${location}.`, amenities: ['Wi-Fi', ...(inclusion === 'Pool access' ? ['Pool'] : inclusion === 'Gym access' ? ['Gym'] : [])], photos: [
+      { id: 'cover', src: hotelFronts[index % hotelFronts.length].src, alt: 'Illustrative hotel exterior' },
+      { id: 'room', src: hotelRooms[index % hotelRooms.length].src, alt: 'Illustrative hotel room' },
+      { id: 'lobby', src: hotelLobbies[index % hotelLobbies.length].src, alt: 'Illustrative hotel lobby' },
+    ], coverPhotoId: 'cover', checkInTime: '15:00', checkOutTime: '11:00', houseRules: '' },
     roomTypes: [
       { id: 'standard', name: 'Standard room', maxGuests: 2, description: 'A standard room.', bedType: 'Double bed', defaultRoomsAvailablePerNight: 6 },
       { id: 'family', name: 'Family room', maxGuests: 4, description: 'A family room.', bedType: 'Family beds', defaultRoomsAvailablePerNight: 3 },
@@ -90,7 +98,7 @@ function packages(today: string): Seed<PackageDeal>[] {
     return {
       id, isSeed: true, title, description: `${title} with Lantern Path Journeys.`, destination, departureCity: 'Lagos', meetingPoint: 'Lagos airport',
       durationDays: itinerary.length, durationNights: itinerary.length - 1,
-      photos: [{ id: 'cover', src: image, alt: 'Neutral landscape placeholder' }], coverPhotoId: 'cover',
+      photos: [{ id: 'cover', src: travelImages[index % travelImages.length].src, alt: 'Illustrative travel photograph' }], coverPhotoId: 'cover',
       itinerary: itinerary.map((activity, i) => ({ id: `day-${i + 1}`, day: i + 1, title: activity, description: `${activity} in ${destination}.` })),
       inclusions: ['Accommodation', 'Breakfast', 'Transfers', guided], exclusions: ['International flights', 'Visa fees', 'Travel insurance', 'Personal expenses'],
       cancellationScale: [{ id: '60', daysBefore: 60, chargePercent: 10 }, { id: '30', daysBefore: 30, chargePercent: 30 }, { id: '0', daysBefore: 0, chargePercent: 100 }],
@@ -144,7 +152,7 @@ function airlines(today: string): Seed<AirlineDeal>[] {
       fareConditions: { refundable: item.refundable, ...(item.refundable === 'with-fee' ? { refundFee: 50000 } : {}), changesAllowed: item.changesAllowed, ...(item.changesAllowed === 'with-fee' ? { changeFee: 30000 } : {}) },
       travelStartDate: start, travelEndDate: end, currency: 'NGN', seatsAvailable: item.seats,
       salesStartDate: offsetDate(today, item.status === 'Expired' ? -240 : 0), salesEndDate: offsetDate(today, item.status === 'Expired' ? -31 : 350),
-      bookingCutOffHours: item.cutoff, image, imageAlt: 'Neutral landscape placeholder', featured: item.featured, displayOrder: index + 1, internalNotes: `${notes}${item.id === 'deal-lagos-london' || item.id === 'deal-abuja-dubai' ? " Placeholder return flight for seed data. Replace with the airline's actual schedule." : ''}`, status: item.status,
+      bookingCutOffHours: item.cutoff, image: travelImages[(index + 2) % travelImages.length].src, imageAlt: 'Illustrative travel photograph', featured: item.featured, displayOrder: index + 1, internalNotes: `${notes}${item.id === 'deal-lagos-london' || item.id === 'deal-abuja-dubai' ? " Placeholder return flight for seed data. Replace with the airline's actual schedule." : ''}`, status: item.status,
       outboundJourney: { segments }, ...(item.returnSegments ? { returnJourney: { segments: makeSegments(item.returnSegments) } } : {}),
       minimumConnectionMinutes: 60, schedule: { dateRangeStart: start, dateRangeEnd: end, daysOfWeek: [...days], returnDayOffset: 7, defaultAdultPrice: item.fares[0][0] + item.fares[0][1], exceptions: [] },
       createdAt: `${today}T00:00:00.000Z`, updatedAt: `${today}T00:00:00.000Z`,
