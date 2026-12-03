@@ -3,14 +3,17 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { chromium } from 'playwright-core';
 import { createServer } from 'vite';
+import { payButton, paystackStubScript } from './paystackStub.mjs';
 
 test('flight deal checkout preserves group and price across search, refresh and a new tab', async () => {
+  process.env.VITE_PAYSTACK_PUBLIC_KEY = 'pk_test_unit';
   const server = await createServer({ configFile: undefined, cacheDir: path.join('node_modules', '.vite-flight-checkout-test'), logLevel: 'error', server: { host: '127.0.0.1', port: 49152 + process.pid % 10000 } });
   let browser;
   try {
     await server.listen();
     browser = await chromium.launch({ channel: process.env.HOTEL_TEST_BROWSER ?? 'msedge', headless: true });
     const context = await browser.newContext();
+    await context.addInitScript(paystackStubScript);
     context.setDefaultTimeout(90000);
     context.setDefaultNavigationTimeout(90000);
     await context.route(/^https?:\/\/(?!127\.0\.0\.1(?::|\/))/, route => route.abort());
@@ -44,7 +47,8 @@ test('flight deal checkout preserves group and price across search, refresh and 
     assert.match(await tab.locator('main').last().innerText(), /Total: NGN 1,285,000/);
     const year = Number(departure.slice(0, 4));
     for (const [label, name, birth] of [['Adult 1', 'Ada', `${year - 20}-01-01`], ['Child 1', 'Tomi', `${year - 5}-01-01`], ['Infant 1', 'Seyi', departure]]) {
-      await tab.getByLabel(`${label} full name`).fill(name);
+      await tab.getByLabel(`${label} first & middle name`).fill(name);
+      await tab.getByLabel(`${label} surname`).fill('Test');
       await tab.getByLabel(`${label} date of birth`).fill(birth);
     }
     await tab.getByLabel('Contact email').fill('ada@example.com');
@@ -57,13 +61,13 @@ test('flight deal checkout preserves group and price across search, refresh and 
     await tab.getByLabel('Coupon code').fill('WELCOME5');
     await tab.getByRole('button', { name: 'Apply coupon' }).click();
     assert.ok(!tab.url().includes('Ada') && !tab.url().includes('example.com'));
-    await tab.getByText('No payment will be processed.', { exact: false }).waitFor();
+    await tab.getByText('Test mode: no real money is taken').waitFor();
     await tab.evaluate(async () => {
       const { loadCoupons, saveCoupon } = await import('/src/services/couponStore.ts');
       const coupon = loadCoupons(localStorage).find(item => item.code === 'WELCOME5');
       saveCoupon(localStorage, { ...coupon, status: 'Paused' });
     });
-    await tab.getByRole('button', { name: 'Simulate successful payment' }).click();
+    await tab.getByRole('button', payButton).click();
     assert.ok(await tab.getByText('This coupon is not active.').count());
     await tab.evaluate(async () => {
       const { loadCoupons, saveCoupon } = await import('/src/services/couponStore.ts');
@@ -71,7 +75,7 @@ test('flight deal checkout preserves group and price across search, refresh and 
       saveCoupon(localStorage, { ...coupon, status: 'Active' });
     });
     await tab.getByRole('button', { name: 'Apply coupon' }).click();
-    await tab.getByRole('button', { name: 'Simulate successful payment' }).click();
+    await tab.getByRole('button', payButton).click();
     await tab.getByRole('heading', { name: 'Your deal booking is received' }).waitFor();
     assert.match(await tab.locator('main').last().innerText(), /Total: NGN 1,260,000/);
     await tab.goto(url, { waitUntil: 'domcontentloaded' });

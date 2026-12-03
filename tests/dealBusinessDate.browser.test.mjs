@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { chromium } from 'playwright-core';
 import { createServer } from 'vite';
+import { payButton, paystackStubScript } from './paystackStub.mjs';
 
 test('hotel and package booking dates use Lagos across browser time zones and midnight', async () => {
+  process.env.VITE_PAYSTACK_PUBLIC_KEY = 'pk_test_unit';
   const server = await createServer({ configFile: undefined, cacheDir: path.join('node_modules', '.vite-business-date-test'), logLevel: 'error', server: { host: '127.0.0.1', port: 49152 + process.pid % 10000 } });
   let browser;
   try {
@@ -15,6 +17,7 @@ test('hotel and package booking dates use Lagos across browser time zones and mi
       let reference;
       for (const timezoneId of ['UTC', 'Europe/London', 'Africa/Lagos', 'America/New_York']) {
         const context = await browser.newContext({ timezoneId });
+    await context.addInitScript(paystackStubScript);
         context.setDefaultTimeout(90000);
         context.setDefaultNavigationTimeout(90000);
         await context.route(/^https?:\/\/(?!127\.0\.0\.1(?::|\/))/, route => route.abort());
@@ -77,7 +80,7 @@ test('hotel and package booking dates use Lagos across browser time zones and mi
           await page.getByLabel('Email').fill('alex@example.test');
           await page.getByLabel('Phone').fill('123456');
           await page.clock.setFixedTime(new Date('2026-06-10T23:00:00Z'));
-          await page.getByRole('button', { name: 'Submit booking' }).click();
+          await page.getByRole('button', payButton).click();
           await page.getByText('Book at least 2 days before check-in.').waitFor();
           assert.match(page.url(), /\/checkout\?/);
         }

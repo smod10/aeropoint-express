@@ -27,6 +27,12 @@ interface PaystackPaymentProps {
   autoOpen?: boolean;
   minDepositDays?: number;
   totalLabel?: string;
+  currency?: string;
+  payNow?: number;
+  email?: string;
+  showBankTransfer?: boolean;
+  onBeforePay?: () => boolean;
+  onPaid?: (reference: string, amount: number) => void;
 }
 
 const depositEligible = (travelDate?: string, minDays?: number) => {
@@ -40,16 +46,21 @@ const depositEligible = (travelDate?: string, minDays?: number) => {
   return travel >= minDate;
 };
 
-const PaystackPayment: React.FC<PaystackPaymentProps> = ({ amount: totalAmount, description, depositRate, travelDate, autoOpen, totalLabel = 'Booking total', minDepositDays }) => {
-  const [email] = useState(() => sessionStorage.getItem('aeropointCustomerEmail') || contactInfo.email);
+const PaystackPayment: React.FC<PaystackPaymentProps> = ({ amount: totalAmount, description, depositRate, travelDate, autoOpen, totalLabel = 'Booking total', minDepositDays, currency = 'NGN', payNow, email: emailOverride, showBankTransfer = true, onBeforePay, onPaid }) => {
+  const money = (value: number) => currency === 'NGN' ? `₦${value.toLocaleString()}` : `${currency} ${value.toLocaleString()}`;
+  const [storedEmail] = useState(() => sessionStorage.getItem('aeropointCustomerEmail') || contactInfo.email);
+  const email = emailOverride ?? storedEmail;
   const navigate = useNavigate();
   const [payOption, setPayOption] = useState<'full' | 'deposit'>('full');
   const canDeposit = Boolean(depositRate) && depositEligible(travelDate, minDepositDays);
-  const useDeposit = canDeposit && payOption === 'deposit';
-  const amount = useDeposit ? Math.round(totalAmount * (depositRate as number)) : totalAmount;
+  const fixedPayNow = payNow !== undefined;
+  const useDeposit = fixedPayNow || (canDeposit && payOption === 'deposit');
+  const amount = fixedPayNow ? payNow : useDeposit ? Math.round(totalAmount * (depositRate as number)) : totalAmount;
   const [sdkReady, setSdkReady] = useState(Boolean(window.PaystackPop));
   const [status, setStatus] = useState('');
-  const publicKey = import.meta.env.VITE_PAYSTACK_PUBLIC_KEY;
+  const configuredKey = import.meta.env.VITE_PAYSTACK_PUBLIC_KEY as string | undefined;
+  const publicKey = configuredKey?.startsWith('pk_test_') ? configuredKey : undefined;
+  const paidRef = useRef(false);
   const bankName = import.meta.env.VITE_BANK_NAME;
   const accountName = import.meta.env.VITE_BANK_ACCOUNT_NAME;
   const accountNumber = import.meta.env.VITE_BANK_ACCOUNT_NUMBER;
@@ -74,14 +85,21 @@ const PaystackPayment: React.FC<PaystackPaymentProps> = ({ amount: totalAmount, 
   }, []);
 
   const startPayment = () => {
-    if (!publicKey || !window.PaystackPop || !email.trim()) return;
+    if (!publicKey || !window.PaystackPop || paidRef.current) return;
+    if (onBeforePay && !onBeforePay()) return;
+    if (!email.trim()) return;
     const checkout = window.PaystackPop.setup({
       key: publicKey,
       email: email.trim(),
       amount: Math.round(amount * 100),
-      currency: 'NGN',
+      currency: currency as 'NGN',
       ref: `AERO-${Date.now()}`,
-      callback: ({ reference }) => setStatus(`Payment submitted. Keep reference ${reference}; your booking is pending payment verification.`),
+      callback: ({ reference }) => {
+        if (paidRef.current) return;
+        paidRef.current = true;
+        setStatus(`Payment submitted. Keep reference ${reference}; your booking is pending payment verification.`);
+        onPaid?.(reference, amount);
+      },
       onClose: () => setStatus('Paystack checkout was closed.'),
     });
     checkout.openIframe();
@@ -103,18 +121,18 @@ const PaystackPayment: React.FC<PaystackPaymentProps> = ({ amount: totalAmount, 
       <section className="rounded-lg border border-slate-200 bg-white p-5">
         <h3 className="font-bold text-blue-950">Payment breakdown</h3>
         <dl className="mt-3 space-y-2 text-sm">
-          <div className="flex justify-between"><dt className="text-slate-600">{totalLabel}</dt><dd className="font-semibold text-slate-900">₦{totalAmount.toLocaleString()}</dd></div>
-          {useDeposit && <div className="flex justify-between"><dt className="text-slate-600">Balance due before travel</dt><dd className="font-semibold text-slate-900">₦{(totalAmount - amount).toLocaleString()}</dd></div>}
-          <div className="flex justify-between border-t border-slate-200 pt-2"><dt className="font-bold text-slate-800">{description} – payable now</dt><dd className="font-black text-blue-900">₦{amount.toLocaleString()}</dd></div>
+          <div className="flex justify-between"><dt className="text-slate-600">{totalLabel}</dt><dd className="font-semibold text-slate-900">{money(totalAmount)}</dd></div>
+          {useDeposit && <div className="flex justify-between"><dt className="text-slate-600">Balance due before travel</dt><dd className="font-semibold text-slate-900">{money(totalAmount - amount)}</dd></div>}
+          <div className="flex justify-between border-t border-slate-200 pt-2"><dt className="font-bold text-slate-800">{description} – payable now</dt><dd className="font-black text-blue-900">{money(amount)}</dd></div>
         </dl>
-        {depositRate ? (
+        {depositRate && !fixedPayNow ? (
           canDeposit ? (
             <div className="mt-4 space-y-2 border-t border-slate-200 pt-4 text-sm">
               <label className="flex items-center gap-2 font-semibold text-slate-700">
-                <input type="radio" name="pay-option" checked={payOption === 'full'} onChange={() => setPayOption('full')} /> Pay in full (₦{totalAmount.toLocaleString()})
+                <input type="radio" name="pay-option" checked={payOption === 'full'} onChange={() => setPayOption('full')} /> Pay in full ({money(totalAmount)})
               </label>
               <label className="flex items-center gap-2 font-semibold text-slate-700">
-                <input type="radio" name="pay-option" checked={payOption === 'deposit'} onChange={() => setPayOption('deposit')} /> Pay {Math.round((depositRate as number) * 100)}% deposit now (₦{Math.round(totalAmount * (depositRate as number)).toLocaleString()})
+                <input type="radio" name="pay-option" checked={payOption === 'deposit'} onChange={() => setPayOption('deposit')} /> Pay {Math.round((depositRate as number) * 100)}% deposit now ({money(Math.round(totalAmount * (depositRate as number)))})
               </label>
             </div>
           ) : (
@@ -123,7 +141,7 @@ const PaystackPayment: React.FC<PaystackPaymentProps> = ({ amount: totalAmount, 
         ) : null}
       </section>
 
-      <div className="grid grid-cols-2 items-start gap-3 sm:gap-5">
+      <div className={showBankTransfer ? 'grid grid-cols-2 items-start gap-3 sm:gap-5' : 'grid grid-cols-1'}>
       <section className="rounded-lg border border-slate-200 p-5">
         <div className="flex items-center gap-2 text-blue-950">
           <LockKeyhole className="h-5 w-5" />
@@ -135,14 +153,15 @@ const PaystackPayment: React.FC<PaystackPaymentProps> = ({ amount: totalAmount, 
           disabled={!publicKey || !sdkReady}
           className="mt-4 inline-flex w-full items-center justify-center rounded-md bg-blue-900 px-5 py-3 font-bold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-slate-300"
         >
-          Pay ₦{amount.toLocaleString()} with Paystack
+          Pay {money(amount)} with Paystack
         </button>
-        {!publicKey && <p className="mt-3 text-sm text-amber-800">Online checkout is not configured yet. Contact Aeropoint to arrange payment.</p>}
+        {!publicKey && <p role="alert" className="mt-3 text-sm text-amber-800">Payments are not enabled yet.</p>}
+        {publicKey && <p className="mt-3 rounded-md bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900">Test mode: no real money is taken</p>}
         {status && <p role="status" className="mt-3 text-sm text-blue-900">{status}</p>}
         <p className="mt-3 text-xs leading-relaxed text-slate-500">Payment confirmation and ticketing require verification by Aeropoint. Do not treat a browser message as a confirmed booking.</p>
       </section>
 
-      <section className="rounded-lg border border-slate-200 bg-slate-50 p-5">
+      {showBankTransfer && <section className="rounded-lg border border-slate-200 bg-slate-50 p-5">
         <div className="flex items-center gap-2 text-blue-950">
           <Landmark className="h-5 w-5" />
           <h3 className="font-bold">Bank transfer</h3>
@@ -169,7 +188,7 @@ const PaystackPayment: React.FC<PaystackPaymentProps> = ({ amount: totalAmount, 
         >
           I have made the transfer
         </button>
-      </section>
+      </section>}
       </div>
     </div>
   );

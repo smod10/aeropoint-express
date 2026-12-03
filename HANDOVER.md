@@ -191,6 +191,15 @@ For an unsuccessful outcome, example request: `{"status":"Cannot ticket","cannot
 - Automatically initiate a refund when a paid booking is not ticketed by the agreed deadline. Record, retry and reconcile refund outcomes; notify the appropriate people. Deadline and refund terms are still open.
 - Handle payment succeeding after a hold expires or ticketing fails: do not claim a ticket was issued; preserve the payment record, prevent overselling and initiate the agreed refund/recovery process. Make payment, booking, ticketing and refund updates resilient to retries and partial failure.
 
+### Before launch: Paystack payments (flight, hotel and package deal checkouts)
+
+The deal checkouts now use the shared `PaystackPayment` component. It only works with a `pk_test_` key in `VITE_PAYSTACK_PUBLIC_KEY`; a missing or `pk_live_` key disables the pay button ("Payments are not enabled yet."). A successful popup callback creates an in-memory booking only. Before any live key is allowed, the back end must:
+
+- **Verify payments server-side** with Paystack's verify API and a signed webhook (check signature, reference, amount, currency). The popup callback is never proof of payment.
+- **Save the booking and hold seats/rooms before payment**, then link the Paystack reference to it, instead of creating the booking after the callback.
+- **Be idempotent:** one booking per reference; webhook retries and double clicks must not create duplicates or double-ticket.
+- **Keep secret keys out of the front end:** only the public key is in the browser; secret keys live in server configuration, and the live-key block in `PaystackPayment` is removed only after the above is done.
+
 ## 7. Open questions
 
 ### Business decisions (product owner)

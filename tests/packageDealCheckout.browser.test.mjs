@@ -3,14 +3,17 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { chromium } from 'playwright-core';
 import { createServer } from 'vite';
+import { payButton, paystackStubScript } from './paystackStub.mjs';
 
 test('package search and checkout preserve selections and reject stale or duplicate bookings', async () => {
+  process.env.VITE_PAYSTACK_PUBLIC_KEY = 'pk_test_unit';
   const server = await createServer({ configFile: undefined, cacheDir: path.join('node_modules', '.vite-package-checkout-test'), logLevel: 'error', server: { host: '127.0.0.1', port: 49152 + process.pid % 10000 } });
   let browser;
   try {
     await server.listen();
     browser = await chromium.launch({ channel: process.env.HOTEL_TEST_BROWSER ?? 'msedge', headless: true });
     const context = await browser.newContext({ viewport: { width: 375, height: 812 } });
+    await context.addInitScript(paystackStubScript);
     context.setDefaultTimeout(90000);
     context.setDefaultNavigationTimeout(90000);
     await context.route(/^https?:\/\/(?!127\.0\.0\.1(?::|\/))/, route => route.abort());
@@ -48,7 +51,7 @@ test('package search and checkout preserve selections and reject stale or duplic
     await tab.goto(checkoutUrl, { waitUntil: 'domcontentloaded' });
     await tab.getByRole('heading', { name: 'Package deal checkout' }).waitFor();
     assert.match(await tab.locator('main').last().innerText(), new RegExp(departure));
-    assert.match(await tab.locator('main').last().innerText(), /Simulated deposit.*Balance.*due/);
+    assert.match(await tab.locator('main').last().innerText(), /Deposit due now.*Balance.*due/);
     assert.match(await tab.locator('main').last().innerText(), /triple: 2 adults.*child age 6/);
     await tab.getByRole('link', { name: 'Change' }).click();
     assert.equal(await tab.getByLabel('Departure').inputValue(), departure);
@@ -89,13 +92,13 @@ test('package search and checkout preserve selections and reject stale or duplic
         }
         localStorage.setItem('aeropoint-package-deals', JSON.stringify({ records: [deal], deletedSeedIds: [] }));
       }, change);
-      await page.getByRole('button', { name: 'Submit booking' }).click();
+      await page.getByRole('button', payButton).click();
       await page.getByText(change === 'seats' ? /departure is no longer available/ : /price or trip details have changed/).waitFor();
       assert.ok(page.url().includes('/checkout?'));
     }
     await prepare();
     await page.evaluate(() => { const url = new URL(location.href); url.searchParams.set('adults', '3'); history.replaceState(history.state, '', url); });
-    await page.getByRole('button', { name: 'Submit booking' }).click();
+    await page.getByRole('button', payButton).click();
     await page.getByText('Your selection has changed. Please review it before booking.').waitFor();
     await prepare();
     const request = '<b>Quiet room</b>';
@@ -114,21 +117,24 @@ test('package search and checkout preserve selections and reject stale or duplic
       Date.now = () => 1234567890123;
       let calls = 0;
       Math.random = () => ++calls === 1 ? 0.1 : 0.2;
-      const button = document.querySelector('form button');
+      const button = [...document.querySelectorAll('button')].find(item => item.textContent.startsWith('Pay '));
       button.click(); button.click();
       Date.now = oldNow; Math.random = oldRandom;
       const first = `PD-1234567890123-${(0.1).toString(36).slice(2, 6)}`;
       const second = `PD-1234567890123-${(0.2).toString(36).slice(2, 6)}`;
-      return { first, booking: findPackageDealBooking(first), second: findPackageDealBooking(second) };
+      return { first, booking: findPackageDealBooking(first), second: findPackageDealBooking(second), calls: window.__paystackCalls };
     });
     assert.equal(result.second, undefined);
+    assert.equal(result.calls.length, 1);
+    assert.equal(result.calls[0].amount, result.booking.quote.deposit * 100);
+    assert.equal(result.booking.amountPaid, result.booking.quote.deposit);
     assert.equal(result.booking.specialRequests, request);
     assert.equal(result.booking.quote.total, beforeTotal - 25000);
     assert.equal(result.booking.quote.balance, result.booking.quote.total - result.booking.quote.deposit);
     assert.deepEqual(result.booking.travellerNames, ['Ada', 'Tomi', 'Seyi']);
     await page.getByRole('heading', { name: 'Pending confirmation' }).waitFor();
     await page.getByText(`Booking reference: ${result.first}`).waitFor();
-    await page.getByText(/No payment was processed/).waitFor();
+    await page.getByText(/no real money was taken/).waitFor();
     await context.close();
   } finally { await browser?.close(); await server.close(); }
 });

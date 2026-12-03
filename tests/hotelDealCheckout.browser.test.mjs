@@ -3,14 +3,17 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { chromium } from 'playwright-core';
 import { createServer } from 'vite';
+import { payButton, paystackStubScript } from './paystackStub.mjs';
 
 test('checkout restores selections and rejects stale or duplicate bookings', async () => {
+  process.env.VITE_PAYSTACK_PUBLIC_KEY = 'pk_test_unit';
   const server = await createServer({ configFile: undefined, cacheDir: path.join('node_modules', '.vite-hotel-checkout-test'), logLevel: 'error', server: { host: '127.0.0.1', port: 49152 + process.pid % 10000 } });
   let browser;
   try {
     await server.listen();
     browser = await chromium.launch({ channel: process.env.HOTEL_TEST_BROWSER ?? 'msedge', headless: true });
     const context = await browser.newContext({ viewport: { width: 375, height: 812 } });
+    await context.addInitScript(paystackStubScript);
     context.setDefaultNavigationTimeout(90000);
     await context.route(/^https?:\/\/(?!127\.0\.0\.1(?::|\/))/, route => route.abort());
     const page = await context.newPage();
@@ -74,7 +77,7 @@ test('checkout restores selections and rejects stale or duplicate bookings', asy
       const { sampleHotelDeals } = await import('/src/data/hotelDeals.ts');
       sampleHotelDeals[0].roomTypes.find(room => room.id === 'family').defaultRoomsAvailablePerNight = 0;
     });
-    await page.getByRole('button', { name: 'Submit booking' }).click();
+    await page.getByRole('button', payButton).click();
     await page.locator('[aria-live="polite"]').getByText('No rooms available on', { exact: false }).waitFor();
     assert.equal(await page.evaluate(() => window.__bookingCalls), 0);
     assert.equal(await page.getByRole('link', { name: 'Change' }).count(), 1);
@@ -85,7 +88,7 @@ test('checkout restores selections and rejects stale or duplicate bookings', asy
       const { sampleHotelDeals } = await import('/src/data/hotelDeals.ts');
       sampleHotelDeals[0].schedule.defaultRates.find(rate => rate.roomTypeId === 'family' && rate.occupancy === 'double').price += 1;
     });
-    await page.getByRole('button', { name: 'Submit booking' }).click();
+    await page.getByRole('button', payButton).click();
     await page.getByText('The price has changed. Please review your selection before booking.').waitFor();
     assert.equal(await page.evaluate(() => window.__bookingCalls), 0);
 
@@ -95,7 +98,7 @@ test('checkout restores selections and rejects stale or duplicate bookings', asy
       url.searchParams.set('adults', '3');
       history.replaceState(history.state, '', url);
     });
-    await page.getByRole('button', { name: 'Submit booking' }).click();
+    await page.getByRole('button', payButton).click();
     await page.getByText('Your selection has changed. Please review it before booking.').waitFor();
     assert.equal(await page.evaluate(() => window.__bookingCalls), 0);
     assert.match(await page.getByRole('link', { name: 'Change' }).getAttribute('href'), /adults=3/);
@@ -113,7 +116,7 @@ test('checkout restores selections and rejects stale or duplicate bookings', asy
         if (kind === 'capacity') delete room.maxGuests;
         else delete room.defaultRoomsAvailablePerNight;
       }, kind);
-      await page.getByRole('button', { name: 'Submit booking' }).click();
+      await page.getByRole('button', payButton).click();
       await page.getByText("This offer isn't available for your dates.").waitFor();
       assert.equal(await page.evaluate(() => window.__bookingCalls), 0);
       const logged = await page.evaluate(() => window.__configurationLogs.map(args => args[1]?.reason?.message));
@@ -134,7 +137,7 @@ test('checkout restores selections and rejects stale or duplicate bookings', asy
 
     await page.goto(`${base}/checkout`, { waitUntil: 'domcontentloaded' });
     await page.getByText('Some selection details were invalid or missing and have been reset.').waitFor();
-    assert.equal(await page.getByRole('button', { name: 'Submit booking' }).count(), 0);
+    assert.equal(await page.getByRole('button', payButton).count(), 0);
     assert.equal(await page.getByRole('link', { name: 'Change' }).count(), 1);
 
     await prepare();
@@ -154,7 +157,7 @@ test('checkout restores selections and rejects stale or duplicate bookings', asy
       let calls = 0;
       Date.now = () => timestamp;
       Math.random = () => ++calls === 1 ? 0.1 : 0.2;
-      const button = document.querySelector('form button');
+      const button = [...document.querySelectorAll('button')].find(item => item.textContent.startsWith('Pay '));
       button.click();
       button.click();
       Date.now = originalNow;

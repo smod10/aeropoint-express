@@ -26,14 +26,17 @@ export function useCoupon(basket: LocalBasket | undefined) {
     } catch (error) { setApplied(undefined); setMessage(error instanceof Error ? error.message : 'Unable to check coupon.'); }
   };
   const remove = () => { setApplied(undefined); setCode(''); setMessage(''); };
-  const record = (fresh: LocalBasket) => {
+  const check = (fresh: LocalBasket) => {
     if (applied) {
       if (!valid) throw new Error(reason || 'The coupon changed. Remove and apply it again.');
       const current = quoteLocalCoupon(localStorage, applied.code, fresh);
       if ('error' in current.result) throw new Error(current.result.error);
       if (!current.coupon || current.coupon.id !== applied.id || current.result.discount !== applied.discount) throw new Error('The coupon or discount changed. Remove and apply it again.');
     }
+  };
+  const record = (fresh: LocalBasket) => {
+    check(fresh);
     recordLocalBooking(localStorage, fresh.email ?? '', applied?.id);
   };
-  return { code, setCode, apply, remove, record, applied, discount: valid ? applied?.discount ?? 0 : 0, message: message || reason };
+  return { code, setCode, apply, remove, check, record, applied, discount: valid ? applied?.discount ?? 0 : 0, message: message || reason };
 }
